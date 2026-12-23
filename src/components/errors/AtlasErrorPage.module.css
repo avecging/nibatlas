@@ -6,7 +6,7 @@
   aspect-ratio: 9 / 16;
   overflow: hidden;
   color: var(--atlas-900);
-  background: #f8efde url("/error-pages/404-mobile.png") center top / 100% 100% no-repeat;
+  background: #f8efde url("/error-pages/404-mobile.webp") center top / 100% 100% no-repeat;
   font-family: var(--font-serif);
 }
 
