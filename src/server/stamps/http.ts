@@ -15,7 +15,7 @@ function json(body: StampResponseV1, status = 200) { return Response.json(body, 
 export function stampFailure(code: StampFailureCode) {
   return json({ ok: false, error: { code } }, STAMP_FAILURE_STATUS[code]);
 }
-function object(value: unknown): Record<string, unknown> {
+export function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid object');
   return value as Record<string, unknown>;
 }
@@ -23,7 +23,7 @@ function uuid(value: unknown): value is string { return typeof value === 'string
 function exactKeys(value: Record<string, unknown>, keys: readonly string[]) {
   if (Object.keys(value).some(key => !keys.includes(key))) throw new Error('Invalid fields');
 }
-async function body(request: Request) {
+export async function body(request: Request, maxBytes = 2048) {
   if (request.headers.get('content-type')?.split(';')[0]?.trim() !== 'application/json') throw new Error('Invalid content type');
   const reader = request.body?.getReader();
   if (!reader) throw new Error('Missing body');
@@ -33,7 +33,7 @@ async function body(request: Request) {
     const part = await reader.read();
     if (part.done) break;
     size += part.value.byteLength;
-    if (size > 2048) { await reader.cancel(); throw new Error('Oversized body'); }
+    if (size > maxBytes) { await reader.cancel(); throw new Error('Oversized body'); }
     chunks.push(part.value);
   }
   return object(JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown);

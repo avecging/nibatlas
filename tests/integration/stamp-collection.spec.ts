@@ -35,6 +35,17 @@ async function fixture(page:Page) {
     collected=true;
     return route.fulfill({json:{ok:true,status:'success',collection:ISSUED_STAMP,invalidate:['collections','visited-shops','passport']}});
   });
+  let note:{body:string;revision:string;updatedAt:string}|null=null;
+  let writes=0;
+  await page.route('**/api/v1/collections/*/note',route=>{
+    const method=route.request().method();
+    if(method!=='GET') {
+      const sent=route.request().postDataJSON() as {body?:string;revision:string|null};
+      expect(sent.revision).toBe(note?.revision??null);
+      note=method==='DELETE'?null:{body:sent.body!,revision:`30000000-0000-4000-8000-00000000000${++writes}`,updatedAt:'2026-12-24T00:00:00Z'};
+    }
+    return route.fulfill({json:{ok:true,note}});
+  });
   await page.context().grantPermissions(['geolocation']);
   await page.context().setGeolocation({latitude:35.681236,longitude:139.767125,accuracy:100});
   return actions;
@@ -132,6 +143,51 @@ for(const width of [360,1440]) {
     await expect(page.getByRole('button',{name:/^Sign in/}).first()).toBeVisible();
     await page.goto('/passport');await expect(page.getByText('Your private Passport')).toBeVisible();
     await expect(page.getByText('Historical Demo Shop')).toHaveCount(0);
+  });
+}
+
+for(const width of [360,1440]) {
+  test(`a note follows its stamp from shop to Passport at ${width}px`,async({page},testInfo)=>{
+    await page.setViewportSize({width,height:width===360?800:900});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await fixture(page);
+    await page.goto('/shops/m3-api-demo-shop');
+    await page.getByRole('button',{name:'Collect Stamp',exact:true}).click();
+    await page.getByRole('button',{name:'Check my location'}).click();
+    await page.getByRole('button',{name:'I am at this shop',exact:true}).click();
+    const shop=page.getByTestId('stamp-ceremony');
+    await shop.getByRole('button',{name:'Add private note'}).click();
+    const field=page.getByRole('textbox',{name:'Private note'});
+    await expect(field).toBeFocused();
+    await field.fill('Tried the 万年筆 counter.\n\nBuy the green ink next time.');
+    expect((await new AxeBuilder({page}).include('[data-testid="stamp-ceremony"]').analyze()).violations).toEqual([]);
+    await field.scrollIntoViewIfNeeded();await evidence(page,testInfo,`note-edit-${width}`);
+    // Dismissing the sheet mid-sentence must not lose the writing.
+    await page.keyboard.press('Escape');
+    await expect(shop).toHaveCount(0);
+    await page.getByRole('button',{name:'View Atlas Stamp'}).click();
+    await expect(field).toHaveValue(/green ink next time/);
+    await shop.getByRole('button',{name:'Save note'}).click();
+    await expect(shop.getByText('Note saved.')).toBeVisible();
+    await shop.getByRole('link',{name:'Open in Passport'}).click();
+    await expect(page).toHaveURL(/\/passport\/jp\/tokyo/);
+    await page.goto('/passport/jp/tokyo');
+    await page.getByRole('button',{name:/Historical Demo Shop/}).first().click();
+    const detail=page.getByTestId('passport-detail');
+    await expect(detail.getByText(/Buy the green ink/)).toBeVisible();
+    await expect(detail.getByText(/^Last edited 2[34] Dec 2026/)).toBeVisible();
+    expect((await new AxeBuilder({page}).include('[data-testid="passport-detail"]').analyze()).violations).toEqual([]);
+    await detail.getByRole('button',{name:'Edit note'}).scrollIntoViewIfNeeded();
+    await evidence(page,testInfo,`note-view-${width}`);
+    await detail.getByRole('button',{name:'Edit note'}).click();
+    await field.fill('Go early.');await detail.getByRole('button',{name:'Save note'}).click();
+    await expect(detail.getByText('Go early.')).toBeVisible();
+    await detail.getByRole('button',{name:'Delete',exact:true}).click();
+    await detail.getByRole('button',{name:'Delete note'}).click();
+    await expect(detail.getByRole('button',{name:'Add private note'})).toBeVisible();
+    await evidence(page,testInfo,`note-empty-${width}`);
+    const stored=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));
+    expect(stored).not.toContain('Go early');
   });
 }
 

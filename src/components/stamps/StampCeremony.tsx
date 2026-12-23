@@ -7,6 +7,7 @@ import { ImpressionPlate } from "@/src/components/stamps/ImpressionPlate";
 import { ImpressionSheet } from "@/src/components/stamps/ImpressionSheet";
 import { StampArt } from "@/src/components/stamps/StampArt";
 import { StampCredit } from "@/src/components/stamps/StampCredit";
+import { StampNote } from "@/src/components/stamps/StampNote";
 import { Button, ButtonLink } from "@/src/components/ui/Button";
 import type { EarnedSeal } from "@/src/domain/seals";
 import type { StampCollection } from "@/src/domain/passport";
@@ -143,6 +144,7 @@ export function StampCeremony({
         <h3>{seal.scope === "locality" ? "Locality" : "Country"} seal earned</h3>
         <ImpressionPlate size="detail"><StampArt stamp={seal.stamp} title={seal.name??seal.localityName??seal.countryLabel} subtitle={seal.earnedOn}/></ImpressionPlate>
       </section>):null}
+      {collection.simulated ? null : <StampNote key={collection.id} collectionId={collection.id} />}
       <div className={styles.actions}>
         <ButtonLink href={passportHref} variant="primary" fullWidth onClick={onOpenPassport}>
           Open in Passport

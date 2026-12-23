@@ -123,12 +123,22 @@ function baselineFor(scope: CollectionScope): PersistedState {
     : { savedShopIds: [], collections: [] };
 }
 
+export interface NoteDraft { readonly body: string; readonly revision: string | null }
+export interface NoteDrafts {
+  read(collectionId: string): NoteDraft | undefined;
+  write(collectionId: string, draft: NoteDraft): void;
+  /** With `body`, clears only if nothing has been typed since that body was sent. */
+  clear(collectionId: string, body?: string): void;
+}
+
 export interface CollectionStore {
   readonly source?: 'account';
   readonly readStatus?: 'loading' | 'ready' | 'error' | 'signed-out' | 'unavailable';
   readonly accountOwner?: string | null;
   /** Account-lifetime navigation memory; never serialized to browser storage. */
   readonly passportViewMemory?: { read(): PassportViewRecord; write(value: PassportViewRecord): void };
+  /** Unsaved stamp notes, in memory only. Survives a closed sheet; ends with the sign-in. */
+  readonly noteDrafts?: NoteDrafts;
   retryRead?(): void;
   acceptIssued?(collection: StampCollection): void;
   readonly savedShopIds: ReadonlySet<string>;
@@ -574,11 +584,27 @@ export function CollectionProvider({ children }: { readonly children: ReactNode 
 function AccountCollectionBoundary({ local, children }: { readonly local: CollectionStore; readonly children: ReactNode }) {
   const { session } = useAccountSession();
   const owner = session.status === 'signed-in' ? session.userId : null;
-  return <AccountCollections key={owner ?? session.status} owner={owner} local={local}>{children}</AccountCollections>;
+  /*
+   * Drafts live above the keyed boundary on purpose. A phone that wakes without
+   * signal reports the session as unavailable, which remounts everything below;
+   * a half-written note has to outlast that. Entries are filed under their owner,
+   * and a confirmed sign-out drops them.
+   */
+  const drafts = useRef(new Map<string, NoteDraft>());
+  useEffect(() => { if (session.status === 'signed-out') drafts.current.clear(); }, [session.status]);
+  const noteDrafts = useMemo<NoteDrafts>(() => ({
+    read: id => drafts.current.get(`${owner}:${id}`),
+    write: (id, draft) => { drafts.current.set(`${owner}:${id}`, draft); },
+    clear: (id, body) => {
+      const key = `${owner}:${id}`;
+      if (body === undefined || drafts.current.get(key)?.body === body) drafts.current.delete(key);
+    },
+  }), [owner]);
+  return <AccountCollections key={owner ?? session.status} owner={owner} local={local} noteDrafts={noteDrafts}>{children}</AccountCollections>;
 }
 
-function AccountCollections({ owner, local, children }: {
-  readonly owner: string | null; readonly local: CollectionStore; readonly children: ReactNode;
+function AccountCollections({ owner, local, noteDrafts, children }: {
+  readonly owner: string | null; readonly local: CollectionStore; readonly noteDrafts: NoteDrafts; readonly children: ReactNode;
 }) {
   const { session, refresh } = useAccountSession();
   const [collections, setCollections] = useState<readonly StampCollection[]>([]);
@@ -662,7 +688,7 @@ function AccountCollections({ owner, local, children }: {
   }, [owner, retryRead]);
   const visited = useMemo(() => new Set(collections.map(row => row.shopId)), [collections]);
   const value: CollectionStore = {
-    ...local, source:'account', accountOwner:owner, passportViewMemory, collections,
+    ...local, source:'account', accountOwner:owner, passportViewMemory, noteDrafts, collections,
     readStatus: owner ? readStatus : session.status === 'signed-out' ? 'signed-out'
       : session.status === 'loading' ? 'loading' : 'unavailable',
     hydrated: owner ? readStatus === 'ready' || collections.length > 0 : session.status === 'signed-out',

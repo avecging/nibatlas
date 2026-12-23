@@ -15,6 +15,14 @@ GPT owns end-to-end implementation and initiates independent review under
 and scope decisions. A conductor/orchestrator has not been onboarded. `AGENTS.md`
 is the shared working contract. This assignment covers every milestone; frontend work is not reserved for Claude.
 
+## Current follow-up — Stamp notes (#11), 24 December 2026
+
+Founder requested notes after tester feedback: a reader can add, read, edit and
+delete a private note on each collected stamp, from the Passport and the shop
+page, stored with the account and limited to 2,000 characters. Contract in
+`docs/api/collections-v1.md`. No hosted migration, merge or deployment is
+authorized by this checkpoint.
+
 ## Current follow-up — Environment isolation, resumed 3 November 2026
 
 Founder authorized proceeding with the phased split after production recovery.
@@ -317,7 +325,7 @@ review require deliberate attestations, not successful import or decimal precisi
 Preserve anonymous discovery, Saved state, current-role checks, private notes,
 existing accepted PNG/phone/draft results, immutable history and duplicate
 protection. Keep #68 animation, #70 recollection, #71 commissioning, #72 photo
-paperwork, personal notes, social/sharing and itineraries deferred. No M5–M8
+paperwork, social/sharing and itineraries deferred. No M5–M8
 obligation disappears because it is outside the editor.
 
 ## Definition of done for every milestone

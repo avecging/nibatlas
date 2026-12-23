@@ -8,6 +8,7 @@ import { ImpressionPlate } from "@/src/components/stamps/ImpressionPlate";
 import { ImpressionSheet } from "@/src/components/stamps/ImpressionSheet";
 import { StampArt } from "@/src/components/stamps/StampArt";
 import { StampCredit } from "@/src/components/stamps/StampCredit";
+import { StampNote } from "@/src/components/stamps/StampNote";
 import { ButtonLink } from "@/src/components/ui/Button";
 import type { StampCollection } from "@/src/domain/passport";
 import type { EarnedSeal } from "@/src/domain/seals";
@@ -115,6 +116,7 @@ function ImpressionDetail({
       </dl>
 
       <StampCredit stamp={collection.stamp} />
+      {collection.simulated ? null : <StampNote key={collection.id} collectionId={collection.id} />}
       {collection.shopSlug ? <div className={styles.actions}>
         <ButtonLink
           href={`/shops/${collection.shopSlug}?from=passport&back=${encodeURIComponent(
@@ -201,8 +203,9 @@ function SealDetail({
  * overlay, because they are the same act: tap the artwork, see it properly.
  *
  * What differs is the content, and only the content. Each subject states what its
- * own kind records and nothing more — no rating, no note, no sharing, no visit
- * history.
+ * own kind records and nothing more — no rating, no sharing, no visit history. A
+ * shop stamp also carries the reader's own private note; a seal, which is derived
+ * rather than visited, does not.
  *
  * WP5 made the sheet itself shared material rather than a second approximation
  * of one. `ImpressionSheet` owns the surface, the header and the dismissal;

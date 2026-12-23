@@ -107,6 +107,14 @@ export default function PrivacyPage() {
         anyone else.
       </p>
       <p>
+        You can add a note to a stamp. Notes are kept with your account and shown
+        only to you when you are signed in. They are left out of usage recordings,
+        and no Nib Atlas screen shows them to our team. They are stored as ordinary
+        text in our database and its backups, so please do not keep passwords or
+        other secrets in them. Deleting a note removes it from your account straight
+        away; earlier encrypted backups keep a copy until they are replaced.
+      </p>
+      <p>
         Nib Atlas also starts you with nothing. A Passport is empty until you put
         something in it — no sample visits, no places you did not choose.
       </p>
@@ -115,7 +123,7 @@ export default function PrivacyPage() {
       <p>Signing out clears the Passport displayed in this browser. Clearing site
         data does not delete saved shops or stamps held with your account. You can
         permanently delete your account under <Link href="/me#me-danger">Me</Link>.
-        This removes your profile, saved shops, Passport stamps, verification
+        This removes your profile, saved shops, Passport stamps and their notes, verification
         working data and your private import and review choices. It cannot be undone.</p>
       <p>
         If you helped maintain the catalogue, catalogue contributions, uploaded
