@@ -916,19 +916,26 @@ describe("a link to a stamp", () => {
       JSON.stringify({ savedShopIds: [], collections: [latest, earlier] }),
     );
     window.history.replaceState(null, "", `/passport?stamp=${id}`);
-    render(<Passport />);
+    return render(<Passport />);
   }
 
   afterEach(() => window.history.replaceState(null, "", "/"));
 
   it("opens an earlier stamp in List, once", async () => {
-    follow("earlier", "list");
+    const { unmount } = follow("earlier", "list");
 
     const sheet = await screen.findByTestId("passport-detail");
     expect(within(sheet).getByText("2020-01-02", { selector: "time" })).toBeInTheDocument();
     expect(within(sheet).getByText("2 of 2")).toBeInTheDocument();
 
     fireEvent.click(within(sheet).getByRole("button", { name: "Close stamp" }));
+    expect(screen.queryByTestId("passport-detail")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "List" })).toHaveFocus());
+
+    // A brief session change remounts the screen. The link was already answered.
+    unmount();
+    render(<Passport />);
+    await screen.findByRole("group", { name: "Passport view" });
     expect(screen.queryByTestId("passport-detail")).not.toBeInTheDocument();
   });
 

@@ -189,12 +189,22 @@ export function PassportScreen({ target }: { readonly target: PassportTarget }) 
    * side: tap the artwork, see it properly.
    */
   const [detail, setDetail] = useState<PassportDetailSubject | null>(null);
-  /** Set once the reader has closed the arrival sheet, or changed mode. */
-  const [arrived, setArrived] = useState(false);
+  /** The sheet a link opened on arrival; `undefined` until that is decided. */
+  const [arrival, setArrival] = useState<PassportDetailSubject | null>();
+  const listButtonRef = useRef<HTMLButtonElement>(null);
   const closeDetail = useCallback(() => {
-    setArrived(true);
     setDetail(null);
-  }, []);
+    if (!arrival) return;
+
+    setArrival(null);
+    // Answered, so a remount or a reload does not open it again. `null` state,
+    // or the router would skip the change and later restore the old address.
+    const url = new URL(window.location.href);
+    url.searchParams.delete(PASSPORT_ANCHOR_PARAM);
+    window.history.replaceState(null, "", url);
+    // The link that opened it was on another page, so there is no focus to return.
+    requestAnimationFrame(() => listButtonRef.current?.focus({ preventScroll: true }));
+  }, [arrival]);
   const selectStamp = useCallback(
     (collection: StampCollection) => setDetail(impressionSubject(collection)),
     [],
@@ -263,7 +273,7 @@ export function PassportScreen({ target }: { readonly target: PassportTarget }) 
    * A row shows only its shop's latest stamp, so a link to an earlier one opens
    * the sheet on it. The latest is already in view, and Book opens the page.
    */
-  const arrival = useMemo(() => {
+  const namedEarlier = useMemo(() => {
     const page = anchoredPageIndex === null ? undefined : pages[anchoredPageIndex];
     const named =
       page?.kind === "locality"
@@ -338,6 +348,12 @@ export function PassportScreen({ target }: { readonly target: PassportTarget }) 
   const rememberScroll = view.rememberListScrollTop;
   const rememberOverviewScroll = target.kind === "all" && view.mode === "list";
   const ready = hydrated && view.hydrated && anchorParam !== undefined;
+
+  // Decided once, from what is on screen as it opens. A later refresh or mode
+  // change must not open a sheet over whatever the reader is doing by then.
+  if (ready && arrival === undefined) {
+    setArrival(view.mode === "list" ? namedEarlier : null);
+  }
 
   /**
    * The offset to restore to, mirrored so the restore effect does not depend on
@@ -554,13 +570,7 @@ export function PassportScreen({ target }: { readonly target: PassportTarget }) 
     return <PassportMissing title="Nothing collected in this locality yet" />;
   }
 
-  const shownDetail = detail ?? (view.mode === "list" && !arrived ? arrival : null);
-
-  const chooseMode = (mode: "list" | "book") => {
-    // The link has been answered; switching later must not open it again.
-    setArrived(true);
-    view.chooseMode(mode);
-  };
+  const shownDetail = detail ?? arrival ?? null;
 
   const backHref =
     target.kind === "all"
@@ -604,7 +614,8 @@ export function PassportScreen({ target }: { readonly target: PassportTarget }) 
           <button
             aria-pressed={view.mode === "list"}
             className={styles.toggleButton}
-            onClick={() => chooseMode("list")}
+            onClick={() => view.chooseMode("list")}
+            ref={listButtonRef}
             type="button"
           >
             <Icon name="list" size={16} />
@@ -613,7 +624,7 @@ export function PassportScreen({ target }: { readonly target: PassportTarget }) 
           <button
             aria-pressed={view.mode === "book"}
             className={styles.toggleButton}
-            onClick={() => chooseMode("book")}
+            onClick={() => view.chooseMode("book")}
             type="button"
           >
             <Icon name="book" size={16} />
