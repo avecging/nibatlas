@@ -92,6 +92,11 @@ export function countShops(collections: readonly StampCollection[]): number {
   return new Set(collections.map((collection) => collection.shopId)).size;
 }
 
+function newestFirst(a: StampCollection, b: StampCollection): number {
+  if (a.collectedOn === b.collectedOn) return byInstantDesc(a, b);
+  return a.collectedOn < b.collectedOn ? 1 : -1;
+}
+
 /** Every impression from one shop, newest first. A shop can have several. */
 export function impressionsFrom(
   collections: readonly StampCollection[],
@@ -99,11 +104,7 @@ export function impressionsFrom(
 ): readonly StampCollection[] {
   return collections
     .filter((collection) => collection.shopId === shopId)
-    .sort((a, b) =>
-      a.collectedOn === b.collectedOn
-        ? byInstantDesc(a, b)
-        : a.collectedOn < b.collectedOn ? 1 : -1,
-    );
+    .sort(newestFirst);
 }
 
 /** One entry per shop, in the order each shop's newest impression appears. */
@@ -122,6 +123,9 @@ export function groupByShop(
     }
   }
 
+  // Passport pages sort same-day shops alphabetically. A renamed shop
+  // must still show its most recent stamp first within its own row.
+  for (const group of groups.values()) group.sort(newestFirst);
   return [...groups.values()];
 }
 

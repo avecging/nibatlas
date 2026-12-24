@@ -165,7 +165,13 @@ export function PassportDetailOverlay({
             href={`/shops/${shown.shopSlug}?from=passport&back=${encodeURIComponent(
               // The anchor, not just the route: a stamp opened from a locality's
               // second page has to come back to that page.
-              passportHrefWithAnchor(returnHref, shown.id),
+              passportHrefWithAnchor(
+                shown.countryCode === subject.collection.countryCode &&
+                  shown.localitySlug === subject.collection.localitySlug
+                  ? returnHref
+                  : "/passport",
+                shown.id,
+              ),
             )}`}
             variant="primary"
             fullWidth

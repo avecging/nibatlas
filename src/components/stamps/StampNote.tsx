@@ -141,10 +141,11 @@ export function StampNote({
     }
     setBusy(true);
     setError(null);
+    const submitted = noteDrafts?.read(collectionId);
     const response = await saveNote(collectionId, body, base);
     setBusy(false);
     if (response.ok) {
-      noteDrafts?.clear(collectionId, draft);
+      if (submitted && noteDrafts?.read(collectionId) === submitted) noteDrafts.clear(collectionId);
       setNote(response.note);
       setLoad("ready");
       settle("view", "Note saved.");
@@ -152,7 +153,7 @@ export function StampNote({
       const current = response.note ?? null;
       setOther(current);
       setBase(current?.revision ?? null);
-      noteDrafts?.write(collectionId, { body: draft, revision: startedFrom.current });
+      // onChange already stored the draft. A reopened editor may have changed it.
     } else {
       setError(failureMessage(response.error.code, "saved"));
     }
@@ -162,14 +163,15 @@ export function StampNote({
     if (!note) return;
     setBusy(true);
     setError(null);
+    const submitted = noteDrafts?.read(collectionId);
     const response = await deleteNote(collectionId, note.revision);
     setBusy(false);
     if (response.ok) {
-      noteDrafts?.clear(collectionId);
+      if (submitted && noteDrafts?.read(collectionId) === submitted) noteDrafts.clear(collectionId);
       setNote(null);
       settle("view", "Note deleted.");
     } else if (response.error.code === "conflict") {
-      noteDrafts?.clear(collectionId);
+      if (submitted && noteDrafts?.read(collectionId) === submitted) noteDrafts.clear(collectionId);
       setNote(response.note ?? null);
       settle("view", "This note was changed on another device, so it was not deleted. The latest version is shown.");
     } else {
@@ -183,7 +185,7 @@ export function StampNote({
       <Button variant="quiet" disabled={busy} onClick={cancel}>
         Cancel
       </Button>
-      <Button type="submit" form={formId} disabled={busy || length === 0 || over > 0}>
+      <Button type="submit" form={formId} disabled={busy || load === "loading" || length === 0 || over > 0}>
         {busy ? "Saving…" : "Save note"}
       </Button>
     </div>
@@ -205,7 +207,7 @@ export function StampNote({
           id={formId}
           onSubmit={(event) => {
             event.preventDefault();
-            if (!busy && length > 0 && over <= 0) void save();
+            if (!busy && load !== "loading" && length > 0 && over <= 0) void save();
           }}
         >
           <label className={styles.label} htmlFor={fieldId}>
