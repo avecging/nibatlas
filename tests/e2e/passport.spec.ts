@@ -212,8 +212,8 @@ test.describe("List mode", () => {
     await expect(stats).toBeVisible();
 
     await expect(page.getByText("Shops visited")).toBeVisible();
-    await expect(page.getByText("Countries visited")).toBeVisible();
-    await expect(page.getByText("Localities visited")).toBeVisible();
+    await expect(page.getByText("Countries", { exact: true })).toBeVisible();
+    await expect(page.getByText("Localities", { exact: true })).toBeVisible();
 
     // Three countries are visited while only one country seal is earned, so a
     // seal is plainly not standing in for a visit.
