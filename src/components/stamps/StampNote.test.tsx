@@ -178,6 +178,33 @@ describe("StampNote", () => {
     expect(saveNote).not.toHaveBeenCalled();
   });
 
+  it.each(["save", "delete"])("keeps newer writing after a late %s response", async (action) => {
+    vi.mocked(readNote).mockResolvedValue({ ok: true, note: note("Original") });
+    const first = render(<StampNote collectionId={ID} />);
+    await press("Edit note");
+    type("First draft");
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => { finish = resolve; });
+    if (action === "save") {
+      vi.mocked(saveNote).mockReturnValueOnce(pending.then(() => ({
+        ok: false as const, error: { code: "conflict" as const }, note: note("Other", "r2"),
+      })));
+      await press("Save note");
+      expect(saveNote).toHaveBeenCalled();
+    } else {
+      vi.mocked(deleteNote).mockReturnValueOnce(pending.then(() => ({ ok: true as const, note: null })));
+      await press("Delete note");
+      await press("Delete note");
+      expect(deleteNote).toHaveBeenCalled();
+    }
+    first.unmount();
+    render(<StampNote collectionId={ID} />);
+    type("More writing");
+    finish();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(drafts.get(ID)?.body).toBe("More writing");
+  });
+
   it("is excluded from session replay", () => {
     render(<StampNote collectionId={ID} />);
     expect(screen.getByRole("region", { name: "Private note" })).toHaveAttribute("data-ph-no-capture");
