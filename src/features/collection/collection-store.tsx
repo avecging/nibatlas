@@ -591,7 +591,12 @@ function AccountCollectionBoundary({ local, children }: { readonly local: Collec
    * and a confirmed sign-out drops them.
    */
   const drafts = useRef(new Map<string, NoteDraft>());
-  useEffect(() => { if (session.status === 'signed-out') drafts.current.clear(); }, [session.status]);
+  const previousOwner = useRef(owner);
+  useEffect(() => {
+    if (!owner && session.status !== 'signed-out') return;
+    if (previousOwner.current !== owner) drafts.current.clear();
+    previousOwner.current = owner;
+  }, [owner, session.status]);
   const noteDrafts = useMemo<NoteDrafts>(() => ({
     read: id => drafts.current.get(`${owner}:${id}`),
     write: (id, draft) => { drafts.current.set(`${owner}:${id}`, draft); },

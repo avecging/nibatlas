@@ -66,13 +66,17 @@ begin
     return jsonb_build_object('code','not_found');
   end if;
 
+  -- Match normalizeNote() even for direct RPC calls (ECMAScript trim set).
+  p_body := btrim(replace(replace(p_body, E'\r\n', E'\n'), E'\r', E'\n'),
+    U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF');
+
   if p_revision is null then
     insert into public.stamp_notes(collection_id,body) values (p_collection_id,p_body)
     on conflict (collection_id) do nothing;
   else
     update public.stamp_notes
     set body=p_body, revision=gen_random_uuid(), updated_at=statement_timestamp()
-    where collection_id=p_collection_id and revision=p_revision;
+    where collection_id=p_collection_id and revision=p_revision and body is distinct from p_body;
   end if;
 
   if found then

@@ -23,8 +23,15 @@ select ok(not has_function_privilege('authenticated','public.stamp_note_json(uui
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000451","role":"authenticated"}',true);
 set local role authenticated;
 select is(public.read_stamp_note('20000000-0000-4000-8000-000000000451'),'{"code":"ok","note":null}'::jsonb,'a new stamp has no note');
-select is(public.save_stamp_note('20000000-0000-4000-8000-000000000451','First visit',null)->'note'->>'body','First visit','owner creates a note');
+select is(public.save_stamp_note('20000000-0000-4000-8000-000000000451',E'  First visit\r\n',null)->'note'->>'body','First visit','owner creates a note');
 insert into seen select (public.read_stamp_note('20000000-0000-4000-8000-000000000451')->'note'->>'revision')::uuid;
+select is(public.save_stamp_note('20000000-0000-4000-8000-000000000451','First visit',(select revision from seen))->'note'->>'revision',
+ (select revision::text from seen),'unchanged save preserves revision');
+select is(public.save_stamp_note('20000000-0000-4000-8000-000000000451',E' A\r\nB ',(select revision from seen))->'note'->>'body',
+ E'A\nB','direct RPC normalizes newlines and trims');
+update seen set revision=(public.read_stamp_note('20000000-0000-4000-8000-000000000451')->'note'->>'revision')::uuid;
+select is(public.save_stamp_note('20000000-0000-4000-8000-000000000451','First visit',(select revision from seen))->>'code','ok','restore original text');
+update seen set revision=(public.read_stamp_note('20000000-0000-4000-8000-000000000451')->'note'->>'revision')::uuid;
 select is(public.save_stamp_note('20000000-0000-4000-8000-000000000451','Other tab',null)->>'code','conflict','a second create does not overwrite');
 select is(public.save_stamp_note('20000000-0000-4000-8000-000000000451','First visit',null)->>'code','ok','a retried create is already saved');
 select is(public.save_stamp_note('20000000-0000-4000-8000-000000000451','Edited',(select revision from seen))->'note'->>'body','Edited','owner edits a note');
