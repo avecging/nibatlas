@@ -904,3 +904,49 @@ describe("the identity page", () => {
     );
   });
 });
+
+describe("a link to a stamp", () => {
+  const latest = prototypeSeedCollections[0]!;
+  const earlier = { ...latest, id: "earlier", collectedOn: "2020-01-02", collectedAt: "2020-01-02T00:00:00Z" };
+
+  function follow(id: string, mode: "list" | "book") {
+    seed({ reviewer: true, view: { mode, coverSeen: true } });
+    window.localStorage.setItem(
+      COLLECTION_STORAGE_KEYS.reviewer,
+      JSON.stringify({ savedShopIds: [], collections: [latest, earlier] }),
+    );
+    window.history.replaceState(null, "", `/passport?stamp=${id}`);
+    render(<Passport />);
+  }
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("opens an earlier stamp in List, once", async () => {
+    follow("earlier", "list");
+
+    const sheet = await screen.findByTestId("passport-detail");
+    expect(within(sheet).getByText("2020-01-02", { selector: "time" })).toBeInTheDocument();
+    expect(within(sheet).getByText("2 of 2")).toBeInTheDocument();
+
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close stamp" }));
+    expect(screen.queryByTestId("passport-detail")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["the latest stamp, which its row already shows", latest.id, "list"],
+    ["a stamp that is not in the Passport", "unknown", "list"],
+    ["an earlier stamp in Book, which opens its page", "earlier", "book"],
+  ] as const)("opens nothing for %s", async (_, id, mode) => {
+    follow(id, mode);
+
+    await screen.findByRole("group", { name: "Passport view" });
+    expect(screen.queryByTestId("passport-detail")).not.toBeInTheDocument();
+  });
+
+  it("does not open later, when a reader who arrived in Book switches to List", async () => {
+    follow("earlier", "book");
+
+    fireEvent.click(await screen.findByRole("button", { name: "List" }));
+    expect(screen.queryByTestId("passport-detail")).not.toBeInTheDocument();
+  });
+});

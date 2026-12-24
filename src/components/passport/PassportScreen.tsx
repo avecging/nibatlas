@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { PassportBook } from "@/src/components/passport/PassportBook";
 import { PassportList } from "@/src/components/passport/PassportList";
@@ -169,14 +169,17 @@ export function PassportScreen({ target }: { readonly target: PassportTarget }) 
    * Read from the URL at mount rather than through `useSearchParams`, which
    * would take the statically prerendered `/passport` route out of static
    * rendering for a parameter that only ever arrives on a client navigation.
-   * There is no hydration mismatch: nothing below renders until the device's own
-   * state has resolved, and the server render is the settling state either way.
+   *
+   * After the first commit, not during the first render: on a client navigation
+   * the router updates the address only as that commit lands, so an earlier read
+   * sees the page the reader came from. `undefined` is "not read yet", and
+   * nothing below renders until it is, so the book still mounts on its page.
    */
-  const [anchorParam] = useState<string | null>(() =>
-    typeof window === "undefined"
-      ? null
-      : new URLSearchParams(window.location.search).get(PASSPORT_ANCHOR_PARAM),
-  );
+  const [anchorParam, setAnchorParam] = useState<string | null>();
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is an external system, only readable after commit
+    setAnchorParam(new URLSearchParams(window.location.search).get(PASSPORT_ANCHOR_PARAM));
+  }, []);
 
   /**
    * What the enlarged overlay is showing, if anything.
@@ -186,7 +189,12 @@ export function PassportScreen({ target }: { readonly target: PassportTarget }) 
    * side: tap the artwork, see it properly.
    */
   const [detail, setDetail] = useState<PassportDetailSubject | null>(null);
-  const closeDetail = useCallback(() => setDetail(null), []);
+  /** Set once the reader has closed the arrival sheet, or changed mode. */
+  const [arrived, setArrived] = useState(false);
+  const closeDetail = useCallback(() => {
+    setArrived(true);
+    setDetail(null);
+  }, []);
   const selectStamp = useCallback(
     (collection: StampCollection) => setDetail(impressionSubject(collection)),
     [],
@@ -248,6 +256,24 @@ export function PassportScreen({ target }: { readonly target: PassportTarget }) 
 
     return withinRoute(anchored) ? anchored : null;
   }, [anchorParam, pages, withinRoute]);
+
+  /**
+   * The stamp a link named, when the list cannot show it.
+   *
+   * A row shows only its shop's latest stamp, so a link to an earlier one opens
+   * the sheet on it. The latest is already in view, and Book opens the page.
+   */
+  const arrival = useMemo(() => {
+    const page = anchoredPageIndex === null ? undefined : pages[anchoredPageIndex];
+    const named =
+      page?.kind === "locality"
+        ? page.collections.find((collection) => collection.id === anchorParam)
+        : undefined;
+
+    return named && collectionStore.impressionsForShop(named.shopId)[0]?.id !== named.id
+      ? impressionSubject(named)
+      : null;
+  }, [anchorParam, anchoredPageIndex, collectionStore, pages]);
 
   /** The first page of whatever the route names, with no memory involved. */
   const routePageIndex = useMemo(() => {
@@ -311,7 +337,7 @@ export function PassportScreen({ target }: { readonly target: PassportTarget }) 
    */
   const rememberScroll = view.rememberListScrollTop;
   const rememberOverviewScroll = target.kind === "all" && view.mode === "list";
-  const ready = hydrated && view.hydrated;
+  const ready = hydrated && view.hydrated && anchorParam !== undefined;
 
   /**
    * The offset to restore to, mirrored so the restore effect does not depend on
@@ -528,6 +554,14 @@ export function PassportScreen({ target }: { readonly target: PassportTarget }) 
     return <PassportMissing title="Nothing collected in this locality yet" />;
   }
 
+  const shownDetail = detail ?? (view.mode === "list" && !arrived ? arrival : null);
+
+  const chooseMode = (mode: "list" | "book") => {
+    // The link has been answered; switching later must not open it again.
+    setArrived(true);
+    view.chooseMode(mode);
+  };
+
   const backHref =
     target.kind === "all"
       ? "/passport"
@@ -570,7 +604,7 @@ export function PassportScreen({ target }: { readonly target: PassportTarget }) 
           <button
             aria-pressed={view.mode === "list"}
             className={styles.toggleButton}
-            onClick={() => view.chooseMode("list")}
+            onClick={() => chooseMode("list")}
             type="button"
           >
             <Icon name="list" size={16} />
@@ -579,7 +613,7 @@ export function PassportScreen({ target }: { readonly target: PassportTarget }) 
           <button
             aria-pressed={view.mode === "book"}
             className={styles.toggleButton}
-            onClick={() => view.chooseMode("book")}
+            onClick={() => chooseMode("book")}
             type="button"
           >
             <Icon name="book" size={16} />
@@ -622,13 +656,13 @@ export function PassportScreen({ target }: { readonly target: PassportTarget }) 
 
       <PassportDetailOverlay
         impressions={
-          detail?.kind === "impression"
-            ? collectionStore.impressionsForShop(detail.collection.shopId)
+          shownDetail?.kind === "impression"
+            ? collectionStore.impressionsForShop(shownDetail.collection.shopId)
             : undefined
         }
         onClose={closeDetail}
         returnHref={backHref}
-        subject={detail}
+        subject={shownDetail}
       />
     </div>
   );
