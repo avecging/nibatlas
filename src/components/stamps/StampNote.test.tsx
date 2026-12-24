@@ -124,6 +124,38 @@ describe("StampNote", () => {
     await waitFor(() => expect(saveNote).toHaveBeenLastCalledWith(ID, "Mine", "r9"));
   });
 
+  it("moves to a refusal, and asks again if the sheet was closed on it", async () => {
+    vi.mocked(readNote).mockResolvedValue({ ok: true, note: note("Original") });
+    const refused = { ok: false as const, error: { code: "conflict" as const }, note: note("Theirs", "r2") };
+    vi.mocked(saveNote).mockResolvedValue(refused);
+    const first = render(<StampNote collectionId={ID} />);
+    await press("Edit note");
+    type("Mine");
+    await press("Save note");
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
+    type("Mine, longer");
+    first.unmount();
+
+    // Reopened, nothing on screen says there is another version. Saving must not
+    // replace it: the draft still names the revision it was started from.
+    vi.mocked(readNote).mockResolvedValue({ ok: true, note: refused.note });
+    render(<StampNote collectionId={ID} />);
+    await waitFor(() => expect(readNote).toHaveBeenCalledTimes(2));
+    expect(field()).toHaveValue("Mine, longer");
+    await press("Save note");
+    await waitFor(() => expect(saveNote).toHaveBeenLastCalledWith(ID, "Mine, longer", "r1"));
+    expect(await screen.findByText("Theirs")).toBeVisible();
+  });
+
+  it("does not offer to delete a version the reader has not seen", async () => {
+    drafts.set(ID, { body: "Mine", revision: "r1" });
+    vi.mocked(readNote).mockResolvedValue({ ok: true, note: note("Theirs", "r2") });
+    render(<StampNote collectionId={ID} />);
+    await waitFor(() => expect(readNote).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(screen.queryByRole("button", { name: "Delete note" })).toBeNull();
+  });
+
   it("does not offer to add a note when the existing one could not be read", async () => {
     vi.mocked(readNote).mockResolvedValueOnce({ ok: false, error: { code: "service_unavailable" } });
     render(<StampNote collectionId={ID} />);

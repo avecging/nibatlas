@@ -53,6 +53,12 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
   const [draft, setDraft] = useState(initialDraft?.body ?? "");
   /** The revision being edited: what a save is allowed to replace. */
   const [base, setBase] = useState<string | null>(initialDraft?.revision ?? null);
+  /**
+   * The revision the reader actually started from, which is what a stored draft
+   * keeps. A conflict lets this editor replace the version it has just shown, but
+   * a reopened one has shown nothing, so the server must be able to object again.
+   */
+  const startedFrom = useRef<string | null>(initialDraft?.revision ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Set when the stored note changed under this edit. `null` means it was deleted. */
@@ -60,6 +66,7 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
   const [status, setStatus] = useState("");
   const sectionRef = useRef<HTMLElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const problemRef = useRef<HTMLDivElement & HTMLParagraphElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -70,6 +77,14 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
     });
     return () => controller.abort();
   }, [attempt, collectionId]);
+
+  // The buttons can be pinned while this text scrolls, so a refusal is brought to
+  // the reader: tapping Save again must never be how they miss it.
+  useEffect(() => {
+    if (busy || (other === undefined && !error)) return;
+    problemRef.current?.focus({ preventScroll: true });
+    problemRef.current?.scrollIntoView?.({ block: "start" });
+  }, [busy, error, other]);
 
   const length = noteLength(normalizeNote(draft));
   const over = length - STAMP_NOTE_MAX;
@@ -86,6 +101,7 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
     const body = note?.body ?? "";
     setDraft(body);
     setBase(note?.revision ?? null);
+    startedFrom.current = note?.revision ?? null;
     setOther(undefined);
     setError(null);
     setStatus("");
@@ -119,7 +135,7 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
       const current = response.note ?? null;
       setOther(current);
       setBase(current?.revision ?? null);
-      noteDrafts?.write(collectionId, { body: draft, revision: current?.revision ?? null });
+      noteDrafts?.write(collectionId, { body: draft, revision: startedFrom.current });
     } else {
       setError(failureMessage(response.error.code, "saved"));
     }
@@ -177,7 +193,7 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
             aria-describedby={`${fieldId}-hint`}
             onChange={(event) => {
               setDraft(event.target.value);
-              noteDrafts?.write(collectionId, { body: event.target.value, revision: base });
+              noteDrafts?.write(collectionId, { body: event.target.value, revision: startedFrom.current });
             }}
           />
           <div className={styles.hint} id={`${fieldId}-hint`}>
@@ -192,7 +208,7 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
             </p>
           ) : null}
           {other !== undefined ? (
-            <div className={styles.conflict} role="alert">
+            <div className={styles.conflict} role="alert" ref={error ? null : problemRef} tabIndex={-1}>
               {other === null ? (
                 <p>This note was deleted on another device. Save to keep your version, or cancel to leave it deleted.</p>
               ) : (
@@ -203,7 +219,7 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
               )}
             </div>
           ) : null}
-          {error ? <p className={styles.error} role="alert">{error}</p> : null}
+          {error ? <p className={styles.error} role="alert" ref={problemRef} tabIndex={-1}>{error}</p> : null}
           <div className={styles.actions}>
             <Button type="submit" disabled={busy || length === 0 || over > 0}>
               {busy ? "Saving…" : "Save note"}
@@ -212,8 +228,9 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
               Cancel
             </Button>
           </div>
-          {/* Deleting starts here, so reading a note never sits beside it. */}
-          {note && other === undefined ? (
+          {/* Deleting starts here, so reading a note never sits beside it. Only for
+              the version being edited: another one has not been shown. */}
+          {note && note.revision === base && other === undefined ? (
             <button
               className={`${styles.textAction} ${styles.danger}`}
               type="button"
@@ -248,7 +265,7 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
       ) : note && mode === "confirm-delete" ? (
         <>
           <p className={styles.quiet}>Delete this note? This cannot be undone. Your stamp stays.</p>
-          {error ? <p className={styles.error} role="alert">{error}</p> : null}
+          {error ? <p className={styles.error} role="alert" ref={problemRef} tabIndex={-1}>{error}</p> : null}
           <div className={styles.textActions}>
             <button
               className={`${styles.textAction} ${styles.danger}`}

@@ -8,7 +8,9 @@
 }
 
 /* Focus lands here after a save or delete, to keep its place, not to be seen. */
-.note:focus {
+.note:focus,
+.error:focus,
+.conflict:focus {
   outline: none;
 }
 
