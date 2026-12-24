@@ -1,0 +1,77 @@
+name: Encrypted R2 backup
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/backup-r2.yml
+      - scripts/backup/**
+  workflow_dispatch:
+  schedule:
+    - cron: "0 20 * * *" # 04:00 Singapore, subject to GitHub scheduling delays
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && github.ref || 'live-drive-backup' }} # Serialize with the legacy exporter
+  cancel-in-progress: false
+
+jobs:
+  recovery-test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Round trip synthetic data with an ephemeral age identity
+        working-directory: scripts/backup
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age
+          umask 077
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          age-keygen -o "$temp/key" 2>/dev/null
+          python3 -c 'from test_verify_recovery import sample; import sys; sys.stdout.buffer.write(sample().getvalue())' | age -r "$(age-keygen -y "$temp/key")" -o "$temp/set.age"
+          python3 verify_recovery.py "$temp/set.age" --identity "$temp/key" --sha256 "$(sha256sum "$temp/set.age" | cut -d' ' -f1)"
+
+  backup:
+    if: >-
+      github.repository == 'avecging/nibatlas' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || vars.R2_BACKUP_ENABLED == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: staging # Existing live credentials, never staging-isolated
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify built-in Python runtime
+        run: /usr/bin/python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), "Backup requires Python 3.12"'
+      - name: Check backup behavior without credentials
+        run: /usr/bin/python3 -m unittest discover -s scripts/backup -p 'test_*.py'
+      - name: Install backup tools from standard repositories
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age python3-venv
+          /usr/bin/python3 -m venv "$RUNNER_TEMP/nibatlas-backup-venv"
+          "$RUNNER_TEMP/nibatlas-backup-venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r scripts/backup/requirements.txt
+          docker pull postgres:17.6@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929
+      - name: Export, encrypt and verify private R2 upload
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.BACKUP_SUPABASE_ACCESS_TOKEN || secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BACKUP_R2_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          BACKUP_R2_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          BACKUP_DEST_R2_ACCESS_KEY_ID: ${{ secrets.BACKUP_DEST_R2_ACCESS_KEY_ID }}
+          BACKUP_DEST_R2_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_DEST_R2_SECRET_ACCESS_KEY }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+          BACKUP_POSTGRES_CA_CERT: ${{ vars.BACKUP_POSTGRES_CA_CERT }}
+        run: '"$RUNNER_TEMP/nibatlas-backup-venv/bin/python" scripts/backup/r2_backup.py'

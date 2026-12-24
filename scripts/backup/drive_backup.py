@@ -424,6 +424,15 @@ def main():
     if not due:
         print("Last verified backup is less than three days old; no source export needed.")
         return
+    def deliver(cipher):
+        drive.upload(folder, cipher)
+        drive.retain(folder)
+
+    export_encrypted(deliver)
+
+
+def export_encrypted(deliver):
+    """Build a private recovery set. The sink only receives the age ciphertext."""
     recipient = required("BACKUP_AGE_RECIPIENT")
     if not re.fullmatch(r"age1[023456789acdefghjklmnpqrstuvwxyz]{58}", recipient):
         raise BackupError("Expected one public age X25519 recipient; no private recovery key")
@@ -455,8 +464,7 @@ def main():
             out.add(root, arcname="recovery")
         cipher = base / ("nibatlas-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + ".tar.gz.age")
         checked(["age", "--encrypt", "--recipient", recipient, "--output", str(cipher), str(archive)])
-        drive.upload(folder, cipher)
-        drive.retain(folder)
+        deliver(cipher)
         print(f"Encrypted backup uploaded and downloaded checksum verified. Media objects: {objects}; media bytes: {byte_count}.")
 
 
