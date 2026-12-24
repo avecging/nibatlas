@@ -10,6 +10,7 @@ import {
   type StampNoteV1,
 } from "@/src/api/v1/stamp-notes";
 import { Button } from "@/src/components/ui/Button";
+import { Icon } from "@/src/components/ui/Icon";
 import { useCollection } from "@/src/features/collection/collection-store";
 import { deleteNote, readNote, saveNote } from "@/src/features/collection/note-client";
 
@@ -131,9 +132,11 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
     const response = await deleteNote(collectionId, note.revision);
     setBusy(false);
     if (response.ok) {
+      noteDrafts?.clear(collectionId);
       setNote(null);
       settle("view", "Note deleted.");
     } else if (response.error.code === "conflict") {
+      noteDrafts?.clear(collectionId);
       setNote(response.note ?? null);
       settle("view", "This note was changed on another device, so it was not deleted. The latest version is shown.");
     } else {
@@ -209,6 +212,21 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
               Cancel
             </Button>
           </div>
+          {/* Deleting starts here, so reading a note never sits beside it. */}
+          {note && other === undefined ? (
+            <button
+              className={`${styles.textAction} ${styles.danger}`}
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setError(null);
+                setMode("confirm-delete");
+                requestAnimationFrame(() => sectionRef.current?.focus());
+              }}
+            >
+              Delete note
+            </button>
+          ) : null}
         </form>
       ) : load === "loading" ? (
         <p className={styles.quiet}>Loading your note…</p>
@@ -227,35 +245,50 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
             </Button>
           </div>
         </>
-      ) : note ? (
+      ) : note && mode === "confirm-delete" ? (
         <>
+          <p className={styles.quiet}>Delete this note? This cannot be undone. Your stamp stays.</p>
+          {error ? <p className={styles.error} role="alert">{error}</p> : null}
+          <div className={styles.textActions}>
+            <button
+              className={`${styles.textAction} ${styles.danger}`}
+              type="button"
+              disabled={busy}
+              onClick={() => void remove()}
+            >
+              {busy ? "Deleting…" : "Delete note"}
+            </button>
+            {/* Back to the editor: anything typed there is still waiting. */}
+            <button
+              className={styles.textAction}
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setError(null);
+                setMode("edit");
+                requestAnimationFrame(() => fieldRef.current?.focus());
+              }}
+            >
+              Keep note
+            </button>
+          </div>
+        </>
+      ) : note ? (
+        <div className={styles.saved}>
           <h3 className={styles.label}>Private note</h3>
           <p className={styles.body} dir="auto">{note.body}</p>
           <p className={styles.edited}>
             Last edited <time dateTime={note.updatedAt}>{lastEdited(note.updatedAt)}</time>
           </p>
-          {mode === "confirm-delete" ? (
-            <>
-              <p className={styles.quiet}>Delete this note? This cannot be undone. Your stamp stays.</p>
-              {error ? <p className={styles.error} role="alert">{error}</p> : null}
-              <div className={styles.actions}>
-                <Button variant="quiet" disabled={busy} onClick={() => settle("view")}>
-                  Keep note
-                </Button>
-                <Button variant="quiet" className={styles.danger ?? ""} disabled={busy} onClick={() => void remove()}>
-                  {busy ? "Deleting…" : "Delete note"}
-                </Button>
-              </div>
-            </>
-          ) : (
-            <div className={styles.actions}>
-              <Button variant="quiet" onClick={edit}>Edit note</Button>
-              <Button variant="quiet" onClick={() => settle("confirm-delete")}>Delete</Button>
-            </div>
-          )}
-        </>
+          <button className={styles.editAction} type="button" aria-label="Edit note" onClick={edit}>
+            <Icon name="pen" size={18} />
+          </button>
+        </div>
       ) : (
-        <Button variant="quiet" fullWidth onClick={edit}>Add private note</Button>
+        <button className={styles.textAction} type="button" onClick={edit}>
+          <Icon name="pen" size={18} />
+          Add private note
+        </button>
       )}
       <p className={status ? styles.quiet : styles.empty} role="status">{status}</p>
     </section>

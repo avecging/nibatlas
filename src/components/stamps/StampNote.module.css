@@ -116,6 +116,79 @@
   flex: 1;
 }
 
-.danger {
+/*
+ * The saved note reads as text. Its one control is a pencil whose target covers
+ * the whole note, so a tap anywhere on it opens the editor.
+ */
+.saved {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  min-height: var(--tap-target);
+}
+
+.saved .label {
+  padding-right: var(--tap-target);
+}
+
+.editAction {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.editAction:hover {
+  color: var(--text-primary);
+}
+
+.textActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+/* A quiet text control at full touch height. */
+.textAction {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-line);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.textAction:hover {
+  color: var(--text-primary);
+}
+
+.editAction:focus-visible,
+.textAction:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.textAction:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.danger,
+.danger:hover {
   color: var(--error);
 }

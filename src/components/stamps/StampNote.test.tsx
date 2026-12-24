@@ -52,12 +52,27 @@ describe("StampNote", () => {
     expect(await screen.findByText("Lovely shop, go early", { selector: "p" })).toBeVisible();
     expect(saveNote).toHaveBeenLastCalledWith(ID, "Lovely shop, go early", "r1");
 
-    await press("Delete");
+    expect(screen.queryByRole("button", { name: "Delete note" })).toBeNull();
+    await press("Edit note");
+    await press("Delete note");
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(deleteNote).not.toHaveBeenCalled();
     vi.mocked(deleteNote).mockResolvedValue({ ok: true, note: null });
     await press("Delete note");
     expect(await screen.findByRole("button", { name: "Add private note" })).toBeVisible();
     expect(deleteNote).toHaveBeenCalledWith(ID, "r2");
+  });
+
+  it("returns to unsaved writing when a deletion is not confirmed", async () => {
+    vi.mocked(readNote).mockResolvedValue({ ok: true, note: note("Original") });
+    render(<StampNote collectionId={ID} />);
+    await press("Edit note");
+    type("Original, and more");
+    await press("Delete note");
+    await press("Keep note");
+    expect(field()).toHaveValue("Original, and more");
+    expect(deleteNote).not.toHaveBeenCalled();
+    expect(drafts.get(ID)?.body).toBe("Original, and more");
   });
 
   it("keeps everything typed past the limit but will not save it", async () => {

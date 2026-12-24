@@ -182,7 +182,11 @@ for(const width of [360,1440]) {
     await detail.getByRole('button',{name:'Edit note'}).click();
     await field.fill('Go early.');await detail.getByRole('button',{name:'Save note'}).click();
     await expect(detail.getByText('Go early.')).toBeVisible();
-    await detail.getByRole('button',{name:'Delete',exact:true}).click();
+    // Deleting is only offered from the editor, and still asks first.
+    await expect(detail.getByRole('button',{name:'Delete note'})).toHaveCount(0);
+    await detail.getByRole('button',{name:'Edit note'}).click();
+    await detail.getByRole('button',{name:'Delete note'}).click();
+    await expect(detail.getByText(/This cannot be undone/)).toBeVisible();
     await detail.getByRole('button',{name:'Delete note'}).click();
     await expect(detail.getByRole('button',{name:'Add private note'})).toBeVisible();
     await evidence(page,testInfo,`note-empty-${width}`);
