@@ -621,6 +621,11 @@ export function PassportScreen({ target }: { readonly target: PassportTarget }) 
       )}
 
       <PassportDetailOverlay
+        impressions={
+          detail?.kind === "impression"
+            ? collectionStore.impressionsForShop(detail.collection.shopId)
+            : undefined
+        }
         onClose={closeDetail}
         returnHref={backHref}
         subject={detail}

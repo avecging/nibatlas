@@ -79,7 +79,7 @@ describe('verified collection journey',()=>{
   it('opens a duplicate without another geolocation check or press',async()=>{
     rows=[ISSUED_STAMP];render(<App/>);
     fireEvent.click(await screen.findByRole('button',{name:'View Atlas Stamp'}));
-    expect(await screen.findByText('Already in your Passport')).toBeInTheDocument();
+    expect(await screen.findByRole('dialog',{name:'Historical Demo Shop'})).toBeInTheDocument();expect(document.querySelector('[data-phase]')).toHaveAttribute('data-phase','settled');
     expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
     expect(calls).toHaveLength(0);
   });
@@ -333,7 +333,7 @@ describe('verified collection journey',()=>{
     await open();await verify();readFailure=true;
     fireEvent.click(screen.getByRole('button',{name:'I am at this shop'}));await screen.findByTestId('stamp-ceremony');
     await waitFor(()=>expect(screen.getByTestId('count')).toHaveTextContent('1'));
-    fireEvent.click(within(screen.getByTestId('stamp-ceremony')).getByRole('button',{name:'Back to shop'}));
+    fireEvent.click(within(screen.getByTestId('stamp-ceremony')).getByRole('button',{name:'Close stamp'}));
     expect(screen.getByRole('button',{name:'View Atlas Stamp'})).toBeInTheDocument();
   });
 });

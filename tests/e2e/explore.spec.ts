@@ -738,7 +738,7 @@ test("explore to simulated collection to Passport", async ({ page }) => {
   // collection the reader already made.
   await page.getByRole("button", { name: /view atlas stamp/i }).click();
 
-  const ceremony = page.getByRole("dialog", { name: /already in your passport/i });
+  const ceremony = page.getByTestId("stamp-ceremony");
   await expect(ceremony).toBeVisible();
   await expect(page.getByRole("dialog", { name: /before you collect/i })).toHaveCount(0);
   await ceremony.getByRole("link", { name: /open in passport/i }).click();
@@ -762,15 +762,15 @@ test("collecting once updates Visited everywhere, and only once", async ({ page 
   await page.getByRole("button", { name: /^collect stamp$/i }).click();
   await page.getByRole("button", { name: /^i am at this shop$/i }).click();
   await expect(page.getByRole("dialog", { name: /impression collected/i })).toBeVisible();
-  await page.getByRole("button", { name: /back to shop/i }).click();
+  await page.getByRole("button", { name: "Close stamp" }).click();
 
   // Shop page.
   await expect(page.getByText(/Visited/).first()).toBeVisible();
 
   // Viewing it again opens the same impression and issues nothing.
   await page.getByRole("button", { name: /view atlas stamp/i }).click();
-  await expect(page.getByRole("dialog", { name: /already in your passport/i })).toBeVisible();
-  await page.getByRole("button", { name: /back to shop/i }).click();
+  await expect(page.getByTestId("stamp-ceremony")).toBeVisible();
+  await page.getByRole("button", { name: "Close stamp" }).click();
 
   // Map card.
   await page.goto("/?shop=juspirit-banqiao");
@@ -783,7 +783,7 @@ test("collecting once updates Visited everywhere, and only once", async ({ page 
   await page.goto("/me");
   await expect(page.getByText("Banqiao, New Taipei")).toHaveCount(1);
   await expect(
-    page.locator("p", { has: page.getByText("Shop stamps", { exact: true }) }),
+    page.locator("p", { has: page.getByText("Shops", { exact: true }) }),
   ).toContainText("1");
 });
 

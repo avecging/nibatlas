@@ -52,6 +52,9 @@ Failures use WP2's `{ok:false,error:{code}}`: `invalid_request` (400),
   original impression.
 - Only confirmed `success` runs the existing 780ms ceremony. A duplicate opens
   the historical impression without another press. Reduced motion is retained.
+- Clients must accept several impressions with one `shopId`. An impression is
+  identified by its collection `id`; `shopId` groups them, newest first. No shop
+  has a second collectable stamp yet, and issuance rules are unchanged.
 - Issuance upserts by collection ID into the one shared provider; visited markers,
   cards, shop state, counts and Passport groups update together. A stale read
   cannot overwrite a newly issued stamp. Failed refreshes retain loaded history.

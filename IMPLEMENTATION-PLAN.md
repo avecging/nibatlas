@@ -131,6 +131,10 @@ all eligible shops qualify when fewer than two (locality) or five (country) exis
 Changing a shop's locality changes future eligibility; earned seals stay intact.
 Generated cartouches, old-visit reconciliation, Passport progress and the combined
 ceremony remain. Special stamps and redesigned-edition recollection are deferred.
+On 24 December 2026 the founder approved the stamp editions design for issue #70.
+Its first phase is interface only: the app can show several impressions from one
+shop. Issuance, eligibility and the database are unchanged, and each later phase,
+merge, hosted migration and release needs its own founder approval.
 The missed-reveal acknowledgement finding is accepted as non-blocking for MVP;
 a replay button is a future option. PR #117 is merged and founder-accepted, as confirmed on 2 October.
 The historical implementation checkpoints below do not reopen that acceptance. Imports, production, #97 and anomaly UI remain deferred.

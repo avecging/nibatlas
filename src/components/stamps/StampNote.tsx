@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import {
   normalizeNote,
@@ -42,7 +43,16 @@ function lastEdited(updatedAt: string): string {
  * Unsaved writing is held by the collection store, not here. A tap outside the
  * sheet closes it, and that must not cost anyone a paragraph.
  */
-export function StampNote({ collectionId }: { readonly collectionId: string }) {
+export function StampNote({
+  collectionId,
+  actionsHost,
+  onEditingChange,
+}: {
+  readonly collectionId: string;
+  /** Where Cancel and Save go while editing: the sheet's own footer. */
+  readonly actionsHost?: HTMLElement | null;
+  readonly onEditingChange?: (editing: boolean) => void;
+}) {
   const { noteDrafts } = useCollection();
   const fieldId = useId();
   const [initialDraft] = useState(() => noteDrafts?.read(collectionId));
@@ -70,6 +80,13 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
     });
     return () => controller.abort();
   }, [attempt, collectionId]);
+
+  const editing = mode === "edit";
+
+  useEffect(() => {
+    onEditingChange?.(editing);
+    return () => onEditingChange?.(false);
+  }, [editing, onEditingChange]);
 
   const length = noteLength(normalizeNote(draft));
   const over = length - STAMP_NOTE_MAX;
@@ -144,6 +161,18 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
     }
   }
 
+  const formId = `${fieldId}-form`;
+  const editActions = (
+    <div className={styles.actions}>
+      <Button variant="quiet" disabled={busy} onClick={cancel}>
+        Cancel
+      </Button>
+      <Button type="submit" form={formId} disabled={busy || length === 0 || over > 0}>
+        {busy ? "Saving…" : "Save note"}
+      </Button>
+    </div>
+  );
+
   return (
     <section
       className={`${styles.note} ph-no-capture`}
@@ -157,6 +186,7 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
       {mode === "edit" ? (
         <form
           className={styles.form}
+          id={formId}
           onSubmit={(event) => {
             event.preventDefault();
             if (!busy && length > 0 && over <= 0) void save();
@@ -204,14 +234,7 @@ export function StampNote({ collectionId }: { readonly collectionId: string }) {
             </div>
           ) : null}
           {error ? <p className={styles.error} role="alert">{error}</p> : null}
-          <div className={styles.actions}>
-            <Button type="submit" disabled={busy || length === 0 || over > 0}>
-              {busy ? "Saving…" : "Save note"}
-            </Button>
-            <Button variant="quiet" disabled={busy} onClick={cancel}>
-              Cancel
-            </Button>
-          </div>
+          {actionsHost ? createPortal(editActions, actionsHost) : editActions}
           {/* Deleting starts here, so reading a note never sits beside it. */}
           {note && other === undefined ? (
             <button

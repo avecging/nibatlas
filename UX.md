@@ -111,7 +111,7 @@ during a gesture must not mark the new view as already searched.
 4. Server validates signed-in identity, nonce, freshness, accuracy, distance, rate limit, and duplicate state.
 5. If eligible, user confirms **I am at this shop**.
 6. Server commits the immutable collection record.
-7. A short stamp-press ceremony appears.
+7. A short stamp-press ceremony appears, in the stamp pop-up described below.
 8. The new impression shows shop, locality/country, and local collection date.
 9. Marker becomes Visited and Passport updates immediately.
 
@@ -127,14 +127,15 @@ Failure paths:
 ### Browse Passport
 
 1. User opens Passport, in the mode they last chose.
-2. Overview shows total stamps, countries, and localities visited.
+2. Overview shows shops visited, stamps, countries, and localities.
 3. User opens a country and then a locality — from the list, from the book's
    country/locality index, or from a direct URL.
-4. Stamps appear in collection-date order by default.
+4. Stamps appear in collection-date order by default. The list keeps one row per
+   shop, showing its latest stamp; the book gives every impression its own place.
 5. Selecting a stamp enlarges the impression; from there the shop page opens with
    Passport return context preserved, including the page the stamp was on.
-6. When artwork has a credited illustrator, the enlarged view shows a readable
-   **Illustrated by [name]** line outside the artwork. The maker mark remains
+6. When artwork has a credited illustrator, the enlarged view names them under
+   **Created by**, outside the artwork. The maker mark remains
    inside the artwork exactly where the illustrator placed it.
 
 The interface may show level, collection date, place, translation, full credit
@@ -363,12 +364,31 @@ the reader's own choice per device and honour it over either default.
 
 The same hierarchy holds in both modes.
 
-- Overview: total collected shop stamps, countries visited, localities visited, and
+- Overview: shops visited, stamps collected, countries, localities, and
   earned locality/country seals.
 - Country: earned country seal, localities visited, and shop-stamp count.
 - Locality: locality seal and collected shop stamps.
 - Stamp: the impression at a readable size, shop identity, location, local date,
   and a route on to the shop that preserves Passport return context.
+
+### Stamp pop-up
+
+The shop page and the Passport open the same pop-up. Founder approved it on
+24 December 2026 with the stamp editions design (issue #70).
+
+- It is anchored to the top and keeps one height on a given screen. The header,
+  the stamp and the main button never move; what is below the stamp scrolls. In a
+  very short window the stamp scrolls too, so there is room to read.
+- The main button is **Open in Passport** from a shop and **Open shop** from the
+  Passport. While a note is being written, **Cancel** and **Save note** take its
+  place. Closing is the × in the header, the backdrop, or Escape.
+- When a reader has several stamps from one shop, arrows in the header and a
+  sideways swipe move between them, newest first, with a count such as
+  **2 of 3**. With one stamp there is no count and there are no arrows.
+- The count covers only stamps the reader has. A stamp that was missed is never
+  mentioned, and edition numbers are never shown to readers.
+- A second stamp from one shop is not a second visit. Shops and stamps are
+  counted separately, and seals count shops.
 
 ### Empty states
 

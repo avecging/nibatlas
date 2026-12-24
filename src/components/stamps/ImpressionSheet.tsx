@@ -33,6 +33,10 @@ export function ImpressionSheet({
   labelledBy,
   testId,
   dialogProps,
+  framed = false,
+  art,
+  nav,
+  footer,
 }: {
   readonly children: ReactNode;
   /** The kind of artefact: `Shop stamp`, `Locality seal`, `Country seal`. */
@@ -44,9 +48,20 @@ export function ImpressionSheet({
   readonly testId?: string | undefined;
   /** Data attributes the caller needs on the dialog itself. */
   readonly dialogProps?: Record<string, string> | undefined;
+  /**
+   * One height, anchored to the top, with the header and `footer` held still and
+   * the body scrolling between them. Every stamp and seal uses it, so moving
+   * between impressions, or writing a note, never moves the artwork or a control.
+   */
+  readonly framed?: boolean;
+  /** Framed only: the artwork, held still above the scrolling body. */
+  readonly art?: ReactNode;
+  /** Controls between the tier and the close button. */
+  readonly nav?: ReactNode;
+  readonly footer?: ReactNode;
 }) {
   return (
-    <div className={styles.scrim} data-testid={testId}>
+    <div className={styles.scrim} data-framed={framed ? "true" : undefined} data-testid={testId}>
       {/*
         A click on the scrim closes, like every other dismissible surface in the
         product. It is never the accessible route out: the close control and
@@ -70,6 +85,7 @@ export function ImpressionSheet({
       >
         <div className={styles.header}>
           <p className={styles.tier}>{tier}</p>
+          {nav}
           <button
             className={styles.close}
             type="button"
@@ -80,7 +96,14 @@ export function ImpressionSheet({
           </button>
         </div>
 
-        {children}
+        {framed ? (
+          <div className={styles.main}>
+            {art}
+            {/* Focusable, so a keyboard can scroll a body that has no control in it. */}
+            <div className={styles.body} tabIndex={0} data-sheet-body="true">{children}</div>
+          </div>
+        ) : children}
+        {footer ? <div className={styles.footer}>{footer}</div> : null}
       </div>
     </div>
   );

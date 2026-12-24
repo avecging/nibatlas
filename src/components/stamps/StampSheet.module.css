@@ -1,0 +1,107 @@
+/* What a stamp records. The sheet, the paper and the press belong to their own files. */
+.plate {
+  width: 100%;
+  margin-bottom: var(--space-3);
+  /* A sideways swipe moves between stamps; the sheet still scrolls. */
+  touch-action: pan-y;
+}
+
+/* The press wraps one stamp only, so it may not add room the others lack. */
+.plate > div {
+  margin: 0;
+}
+
+/* The date is a fact below, so the caption some artwork carries would repeat it. */
+.impression figcaption {
+  display: none;
+}
+
+.name {
+  font-family: var(--font-serif);
+  font-size: var(--type-h2-size);
+  line-height: var(--type-h2-line);
+  font-weight: 600;
+  color: var(--text-primary);
+  /* Long English, Japanese and Traditional Chinese names wrap rather than
+     truncate: the name is the one thing on the sheet that must stay whole. */
+  overflow-wrap: anywhere;
+}
+
+.localName {
+  color: var(--text-secondary);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  width: 100%;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-default);
+}
+
+.facts dt {
+  color: var(--text-secondary);
+  font-size: var(--type-caption-size);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.facts dd {
+  margin-top: 2px;
+  color: var(--text-primary);
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-line);
+  overflow-wrap: anywhere;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.lede {
+  color: var(--text-secondary);
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-line);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  color: var(--text-primary);
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.nav span {
+  min-width: 3rem;
+  text-align: center;
+}
+
+.nav button {
+  display: grid;
+  place-items: center;
+  width: var(--tap-target);
+  height: var(--tap-target);
+  border: 0;
+  border-radius: var(--radius-round);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.nav button:hover {
+  background: var(--bg-surface);
+}
+
+.nav button[aria-disabled="true"] {
+  background: transparent;
+  color: var(--disabled);
+  cursor: default;
+}

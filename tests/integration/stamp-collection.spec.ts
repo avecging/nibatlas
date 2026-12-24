@@ -137,7 +137,7 @@ for(const width of [360,1440]) {
     await expect(marker).toHaveAccessibleName(/\. Visited\.$/);
     await page.goto('/shops/m3-api-demo-shop');
     await page.getByRole('button',{name:'View Atlas Stamp'}).click();
-    await expect(page.getByText('Already in your Passport')).toBeVisible();
+    await expect(page.getByTestId('stamp-ceremony')).toBeVisible();
     expect(actions).toEqual(['nonce','verify','collect']);
     await page.goto('/me');await page.getByRole('button',{name:/^Sign out/}).click();
     await expect(page.getByRole('button',{name:/^Sign in/}).first()).toBeVisible();
@@ -192,6 +192,57 @@ for(const width of [360,1440]) {
     await evidence(page,testInfo,`note-empty-${width}`);
     const stored=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));
     expect(stored).not.toContain('Go early');
+  });
+}
+
+for(const [width,height] of [[320,568],[360,800],[1440,900]] as const) {
+  test(`one steady pop-up holds several stamps from one shop at ${width}px`,async({page},testInfo)=>{
+    await page.setViewportSize({width,height});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await fixture(page);
+    // Synthetic: no shop has released a second stamp.
+    const rows=[4,3,2,1].map(n=>({...ISSUED_STAMP,
+      id:`20000000-0000-4000-8000-00000000000${n}`,stampId:`00000000-0000-4000-8000-00000000060${n}`,
+      collectedAt:`2026-0${n}-11T03:00:00Z`,
+      stamp:{...ISSUED_STAMP.stamp,id:`00000000-0000-4000-8000-00000000060${n}`,ink:['teal','vermilion','navy','teal'][n-1]}}));
+    await page.route('**/api/v1/collections*',route=>route.fulfill({json:{ownerId:STAMP_OWNER,collections:rows,nextCursor:null}}));
+    const box=async(id:string)=>{
+      const sheet=page.getByTestId(id);
+      return {dialog:await sheet.getByRole('dialog').boundingBox(),plate:await sheet.locator('[data-plate-size]').boundingBox()};
+    };
+    await page.goto('/shops/m3-api-demo-shop');
+    await page.getByRole('button',{name:'View Atlas Stamps'}).click();
+    const shop=page.getByTestId('stamp-ceremony');
+    await expect(shop.getByText('1 of 4')).toBeVisible();
+    await expect(shop.getByRole('button',{name:'Add private note'})).toBeAttached();
+    const start=await box('stamp-ceremony');
+    await evidence(page,testInfo,`several-shop-${width}`);
+    await shop.getByRole('button',{name:'Older stamp'}).click();
+    await shop.getByRole('button',{name:'Older stamp'}).click();
+    await expect(shop.locator('time')).toHaveText('2026-02-11');
+    expect(await box('stamp-ceremony')).toEqual(start);
+    expect((await new AxeBuilder({page}).include('[data-testid="stamp-ceremony"]').analyze()).violations).toEqual([]);
+    const action=await shop.getByRole('link',{name:'Open in Passport'}).boundingBox();
+    expect(action!.y+action!.height).toBeLessThanOrEqual(start.dialog!.y+start.dialog!.height);
+    await shop.getByRole('link',{name:'Open in Passport'}).click();
+    await expect(page).toHaveURL(new RegExp(`stamp=${rows[2]!.id}$`));
+    await page.goto('/passport');
+    await expect(page.getByText('Shops visited')).toBeVisible();
+    await expect(page.getByText('1 shop · 4 stamps').first()).toBeVisible();
+    const row=page.getByRole('button',{name:/4 stamps.*latest.*2026-04-11/});
+    await expect(row).toHaveCount(1);
+    await evidence(page,testInfo,`several-list-${width}`);
+    await row.click();
+    await expect(page.getByTestId('passport-detail').getByText('1 of 4')).toBeVisible();
+    // The same sheet in the same place, whichever screen opened it.
+    expect(await box('passport-detail')).toEqual(start);
+    await page.getByTestId('passport-detail').getByRole('button',{name:'Add private note'}).click();
+    await expect(page.getByRole('textbox',{name:'Private note'})).toBeFocused();
+    await expect(page.getByTestId('passport-detail').getByRole('button',{name:'Save note'})).toBeInViewport();
+    const writing=await box('passport-detail');
+    expect(height>600?writing:writing.dialog).toEqual(height>600?start:start.dialog);
+    await evidence(page,testInfo,`several-note-${width}`);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   });
 }
 

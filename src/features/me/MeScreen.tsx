@@ -14,6 +14,7 @@ import {
 import type { DisplayNameUpdateOutcome } from "@/src/features/auth/auth-client";
 import { useAccountSession } from "@/src/features/account/AccountSessionProvider";
 import { useSignInPrompt } from "@/src/features/auth/SignInProvider";
+import { stampsAndShops } from "@/src/domain/passport";
 import { useCollection } from "@/src/features/collection/collection-store";
 import {
   HELP_PATH,
@@ -448,8 +449,12 @@ function PlacesVisited() {
     >
       <div className={styles.stats}>
         <p className={styles.stat}>
+          <span className={styles.statValue}>{passport.shopCount}</span>
+          <span className={styles.statLabel}>Shops</span>
+        </p>
+        <p className={styles.stat}>
           <span className={styles.statValue}>{passport.stampCount}</span>
-          <span className={styles.statLabel}>Shop stamps</span>
+          <span className={styles.statLabel}>Stamps</span>
         </p>
         <p className={styles.stat}>
           <span className={styles.statValue}>{passport.countryCount}</span>
@@ -471,7 +476,7 @@ function PlacesVisited() {
                 <span className={styles.geoText}>
                   <span className={styles.geoName}>{country.countryLabel}</span>
                   <span className={styles.geoProgress}>
-                    {country.stampCount} stamp{country.stampCount === 1 ? "" : "s"} ·{" "}
+                    {stampsAndShops(country.stampCount, country.shopCount)} ·{" "}
                     {country.localities.length} localit
                     {country.localities.length === 1 ? "y" : "ies"}
                   </span>
@@ -506,7 +511,7 @@ function PlacesVisited() {
                 <p className={styles.geoSealProgress}>
                   {progress.requirementFromCuratedSet
                     ? `${progress.progressCount} of ${progress.required} curated shops collected towards the country seal`
-                    : `${progress.progressCount} of ${progress.required} stamps towards the country seal`}
+                    : `${progress.progressCount} of ${progress.required} shops towards the country seal`}
                 </p>
               ) : null}
 

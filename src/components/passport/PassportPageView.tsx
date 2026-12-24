@@ -106,7 +106,11 @@ export function PassportPageView({
             <p className={styles.identityLine}>Passport of impressions</p>
             <dl className={styles.identityFacts}>
               <div>
-                <dt>Shop stamps</dt>
+                <dt>Shops visited</dt>
+                <dd>{page.shopCount}</dd>
+              </div>
+              <div>
+                <dt>Stamps</dt>
                 <dd>{page.stampCount}</dd>
               </div>
               <div>

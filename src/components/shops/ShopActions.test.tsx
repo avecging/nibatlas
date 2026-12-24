@@ -223,9 +223,9 @@ describe("viewing an impression that is already collected", () => {
 
     const impressionFacts = within(
       screen.getByRole("dialog", { name: /impression collected/i }),
-    ).getByRole("status").textContent;
+    ).getByText(/^\d{4}-\d{2}-\d{2}$/, { selector: "time" }).textContent;
 
-    fireEvent.click(screen.getByRole("button", { name: /back to shop/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Close stamp" }));
     trigger.focus();
 
     return { trigger, impressionFacts };
@@ -239,7 +239,7 @@ describe("viewing an impression that is already collected", () => {
     fireEvent.click(trigger);
 
     expect(
-      screen.getByRole("dialog", { name: /already in your passport/i }),
+      screen.getByRole("dialog", { name: shop.name }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("dialog", { name: /before you collect/i }),
@@ -256,12 +256,12 @@ describe("viewing an impression that is already collected", () => {
 
     fireEvent.click(trigger);
 
-    const sheet = screen.getByRole("dialog", { name: /already in your passport/i });
+    const sheet = screen.getByRole("dialog", { name: shop.name });
 
     // The same impression, reporting the same place, date and timezone. Only the
     // title differs, because this sheet is not announcing a collection.
-    expect(within(sheet).getByRole("status").textContent).toEqual(impressionFacts);
-    fireEvent.click(within(sheet).getByRole("button", { name: /back to shop/i }));
+    expect(within(sheet).getByText(/^\d{4}-\d{2}-\d{2}$/, { selector: "time" }).textContent).toEqual(impressionFacts);
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close stamp" }));
     expect(
       screen.getByText(/this impression is in your passport/i).textContent,
     ).toEqual(collectedLine);
@@ -286,13 +286,13 @@ describe("viewing an impression that is already collected", () => {
 
     fireEvent.click(trigger);
 
-    const sheet = screen.getByRole("dialog", { name: /already in your passport/i });
+    const sheet = screen.getByRole("dialog", { name: shop.name });
     expect(sheet).toHaveFocus();
 
     fireEvent.keyDown(document, { key: "Escape" });
 
     expect(
-      screen.queryByRole("dialog", { name: /already in your passport/i }),
+      screen.queryByRole("dialog", { name: shop.name }),
     ).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
   });

@@ -176,7 +176,7 @@ for (const breakpoint of BREAKPOINTS) {
 
       await page.getByRole("button", { name: /view atlas stamp/i }).click();
       await expect(
-        page.getByRole("dialog", { name: /already in your passport/i }),
+        page.getByTestId("stamp-ceremony"),
       ).toBeVisible();
       await capture(page, `${breakpoint.name}-shop-collected-impression`);
     });

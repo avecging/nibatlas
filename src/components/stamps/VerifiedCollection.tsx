@@ -15,7 +15,7 @@ import { foregroundPosition, type PositionFailure } from '@/src/features/collect
 import { useDialogFocus } from '@/src/components/hooks/useDialogFocus';
 import { Button, ButtonLink } from '@/src/components/ui/Button';
 import { Icon } from '@/src/components/ui/Icon';
-import { StampCeremony } from './StampCeremony';
+import { StampCeremony, type StampOutcome } from './StampCeremony';
 import styles from '@/src/components/shops/ShopActions.module.css';
 
 type Failure = StampFailureCode | PositionFailure;
@@ -59,11 +59,12 @@ export function VerifiedCollection({ shop }: { readonly shop:ShopDetail }) {
   // result is known; a later failed check cannot disprove that earlier issuance.
   const [issuanceUncertain,setIssuanceUncertain] = useState(false);
   const uncertainRequests = useRef(new Set<AbortController>());
-  const [ceremony,setCeremony] = useState<{collection:StampCollection;duplicate:boolean}|null>(null);
+  const [ceremony,setCeremony] = useState<{collection:StampCollection;outcome:StampOutcome}|null>(null);
   const binding = useRef<VerificationBindingV1|null>(null);
   const pending = useRef<AbortController|null>(null);
   const owner = session.status === 'signed-in' ? session.userId : null;
-  const existing = store.collectionForShop(shop.id);
+  const impressions = store.impressionsForShop(shop.id);
+  const existing = impressions[0];
   const discardPending = useCallback(() => {
     // Location/confirmation work is cancellable. Already-authorized issuance
     // must settle into its original account even after navigation or hiding.
@@ -122,7 +123,7 @@ export function VerifiedCollection({ shop }: { readonly shop:ShopDetail }) {
     captureProductEvent('check_in_succeeded');
     store.acceptIssued?.(collection);
     settleIssued();
-    close(); setCeremony({collection,duplicate:response.status === 'duplicate'});
+    close(); setCeremony({collection,outcome:response.status === 'duplicate' ? 'duplicate' : 'issued'});
     return true;
   };
   async function checkLocation() {
@@ -204,14 +205,14 @@ export function VerifiedCollection({ shop }: { readonly shop:ShopDetail }) {
   }
   const retryable = !['throttled','shop_unavailable','invalid_request','untrusted_origin','authentication_required'].includes(failure)
     && !(failure === 'poor_accuracy' && poorRetries >= 1);
-  const ceremonySeals=store.geographicSeals?.flatMap(r=>r.award?.unseen && ceremony && !ceremony.duplicate && r.award.derivedFromShopId===ceremony.collection.shopId?[r.award]:[]).sort((a,b)=>a.scope===b.scope?0:a.scope==='locality'?-1:1)??[];
+  const ceremonySeals=store.geographicSeals?.flatMap(r=>r.award?.unseen && ceremony?.outcome === 'issued' && r.award.derivedFromShopId===ceremony.collection.shopId?[r.award]:[]).sort((a,b)=>a.scope===b.scope?0:a.scope==='locality'?-1:1)??[];
   const acknowledgeCeremonySeals=()=>{if(ceremonySeals.length)store.acknowledgeSeals?.(ceremonySeals.map(s=>s.awardId));};
   return <>
     <Button variant={existing ? 'collected':'stamp'} disabled={session.status === 'loading'} onClick={() => {
       if (!owner) { signIn(); return; }
-      if (existing) setCeremony({collection:existing,duplicate:true});
+      if (existing) setCeremony({collection:existing,outcome:'viewed'});
       else { setStage('preflight'); setOpen(true); }
-    }}><Icon name="seal" size={18}/>{existing ? 'View Atlas Stamp':'Collect Stamp'}</Button>
+    }}><Icon name="seal" size={18}/>{existing ? impressions.length > 1 ? 'View Atlas Stamps' : 'View Atlas Stamp' : 'Collect Stamp'}</Button>
     {open && owner ? <div className={styles.backdrop}><div ref={dialogRef} className={styles.dialog}
       role="dialog" aria-modal="true" aria-labelledby="verified-collect-title" tabIndex={-1}>
       <h2 className={styles.dialogTitle} id="verified-collect-title">{stage === 'confirm' ? 'Confirm your visit':'Before you collect'}</h2>
@@ -235,8 +236,8 @@ export function VerifiedCollection({ shop }: { readonly shop:ShopDetail }) {
         <Button variant="quiet" fullWidth onClick={cancel}>Cancel</Button>
       </div>
     </div></div>:null}
-    {ceremony ? <StampCeremony seals={ceremonySeals} onOpenPassport={acknowledgeCeremonySeals} collection={ceremony.collection} alreadyCollected={ceremony.duplicate}
-      passportHref={`/passport/${ceremony.collection.countryCode.toLowerCase()}/${ceremony.collection.localitySlug}?stamp=${ceremony.collection.id}`}
+    {ceremony ? <StampCeremony seals={ceremonySeals} onOpenPassport={acknowledgeCeremonySeals} collection={ceremony.collection} impressions={impressions} outcome={ceremony.outcome}
+      passportHref={c => `/passport/${c.countryCode.toLowerCase()}/${c.localitySlug}?stamp=${c.id}`}
       onClose={() => {acknowledgeCeremonySeals();setCeremony(null);}}/>:null}
   </>;
 }

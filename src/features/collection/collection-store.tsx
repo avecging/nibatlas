@@ -15,6 +15,7 @@ import {
 
 import {
   buildPassport,
+  impressionsFrom,
   type PassportOverview,
   type StampCollection,
 } from "@/src/domain/passport";
@@ -167,7 +168,8 @@ export interface CollectionStore {
   toggleSaved(shopId: string): boolean;
   /** Removes only identifiers that an account import safely reconciled or skipped. */
   retireSavedShopIds(shopIds: readonly string[]): void;
-  collectionForShop(shopId: string): StampCollection | undefined;
+  /** Every impression from one shop, newest first; empty when never visited. */
+  impressionsForShop(shopId: string): readonly StampCollection[];
   localitySeal(countryCode: CountryCode, localitySlug: string): EarnedSeal | undefined;
   countrySeal(countryCode: CountryCode): EarnedSeal | undefined;
   /** Idempotent: collecting twice returns the existing impression. */
@@ -549,8 +551,7 @@ export function CollectionProvider({ children }: { readonly children: ReactNode 
       isVisited: (shopId: string) => visitedSet.has(shopId),
       toggleSaved,
       retireSavedShopIds,
-      collectionForShop: (shopId: string) =>
-        collections.find((collection) => collection.shopId === shopId),
+      impressionsForShop: (shopId: string) => impressionsFrom(collections, shopId),
       localitySeal: (countryCode: CountryCode, localitySlug: string) =>
         localitySealFor(derived.seals, countryCode, localitySlug),
       countrySeal: (countryCode: CountryCode) =>
@@ -710,7 +711,7 @@ function AccountCollections({ owner, local, noteDrafts, children }: {
     localitySeal:(code,slug)=>sealRows.find(r=>r.award?.scope==='locality'&&r.award.countryCode===code&&r.award.localitySlug===slug)?.award??undefined,
     countrySeal:code=>sealRows.find(r=>r.award?.scope==='country'&&r.award.countryCode===code)?.award??undefined,
     userShopState:{ savedShopIds:local.savedShopIds,visitedShopIds:visited },
-    isVisited:id => visited.has(id), collectionForShop:id => collections.find(row => row.shopId === id),
+    isVisited:id => visited.has(id), impressionsForShop:id => impressionsFrom(collections, id),
     collectStamp:() => { throw new Error('Verified issuance required'); }, retryRead:() => {refresh();retryRead();},acceptIssued,
   };
   return <CollectionContext.Provider value={value}>{children}</CollectionContext.Provider>;

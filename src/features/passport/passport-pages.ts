@@ -81,6 +81,7 @@ export type PassportPage =
       readonly runningFoot: string;
       /** The reader's chosen name, or `null` for the Your Passport fallback. */
       readonly displayName: string | null;
+      readonly shopCount: number;
       readonly stampCount: number;
       readonly countryCount: number;
       readonly localityCount: number;
@@ -224,6 +225,7 @@ export function buildPassportPages({
       runningHead: "Nib Atlas",
       runningFoot: "VOLUME I",
       displayName,
+      shopCount: passport.shopCount,
       stampCount: passport.stampCount,
       countryCount: passport.countryCount,
       localityCount: passport.localityCount,
@@ -277,23 +279,6 @@ export function buildPassportPages({
   return pages.map((page, index) => ({ ...page, number: index + 1 }));
 }
 
-/**
- * Locates the page holding a shop's impression, so returning from that shop
- * reopens the Passport where the reader left it.
- */
-export function pageIndexForShop(
-  pages: readonly PassportPage[],
-  shopSlug: string,
-): number | null {
-  const index = pages.findIndex(
-    (page) =>
-      page.kind === "locality" &&
-      page.collections.some((collection) => collection.shopSlug === shopSlug),
-  );
-
-  return index === -1 ? null : index;
-}
-
 export function pageIndexForLocality(
   pages: readonly PassportPage[],
   countryCode: CountryCode,
@@ -313,9 +298,7 @@ export function pageIndexForLocality(
  * Locates the page an impression sits on, by its collection id.
  *
  * The anchor that distinguishes a locality's continuation pages from each other.
- * `pageIndexForShop` answers the same question from a shop slug and is kept for
- * the return-from-shop path; this one takes the identifier the remembered place
- * actually stores.
+ * An id, never a shop: one shop can have several impressions, on several pages.
  */
 export function pageIndexForCollection(
   pages: readonly PassportPage[],
