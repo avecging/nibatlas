@@ -43,6 +43,11 @@ function usesReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+function sealLabel(seal: EarnedSeal): string {
+  const name = seal.name ?? seal.localityName ?? seal.countryLabel;
+  return `${name} ${seal.scope === "locality" ? "locality" : "country"} seal`;
+}
+
 /**
  * The collection ceremony, and the stamps a shop page shows.
  *
@@ -102,7 +107,8 @@ export function StampCeremony({
         ? "Simulated collection. This build does not use your location and issues no real stamp."
         : "A preview impression. Your location was not checked, so this is not a verified visit yet."
       : issued
-        ? "Your verified visit is kept in your private Passport."
+        // Named here because the seals themselves can start below the fold.
+        ? [...seals.map((seal) => `${sealLabel(seal)} earned.`), "Your verified visit is kept in your private Passport."].join(" ")
         : undefined;
 
   return (

@@ -79,7 +79,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.nav span {
+.nav > span {
   min-width: 3rem;
   text-align: center;
 }

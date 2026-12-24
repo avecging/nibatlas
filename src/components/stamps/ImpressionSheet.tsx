@@ -100,7 +100,7 @@ export function ImpressionSheet({
           <div className={styles.main}>
             {art}
             {/* Focusable, so a keyboard can scroll a body that has no control in it. */}
-            <div className={styles.body} tabIndex={0} data-sheet-body="true">{children}</div>
+            <div className={styles.body} tabIndex={0} role="group" aria-label="Details" data-sheet-body="true">{children}</div>
           </div>
         ) : children}
         {footer ? <div className={styles.footer}>{footer}</div> : null}

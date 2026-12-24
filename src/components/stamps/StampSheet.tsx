@@ -130,7 +130,10 @@ export function StampSheet({
             <button type="button" aria-label="Newer stamp" aria-disabled={index === 0} onClick={() => move(-1)}>
               <Icon name="chevron-left" size={18} />
             </button>
-            <span aria-live="polite">{index + 1} of {all.length}</span>
+            <span aria-live="polite">
+              <span>{index + 1} of {all.length}</span>
+              <span className="visually-hidden">, collected {shown.collectedOn}</span>
+            </span>
             <button type="button" aria-label="Older stamp" aria-disabled={index === all.length - 1} onClick={() => move(1)}>
               <Icon name="chevron-right" size={18} />
             </button>

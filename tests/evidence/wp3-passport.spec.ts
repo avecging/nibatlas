@@ -88,7 +88,7 @@ for (const breakpoint of BREAKPOINTS) {
       await page.goto("/passport");
       await settled(page);
 
-      await expect(page.getByText("Countries visited")).toBeVisible();
+      await expect(page.getByText("Countries", { exact: true })).toBeVisible();
       await capture(page, `${breakpoint.name}-list`, true);
     });
 

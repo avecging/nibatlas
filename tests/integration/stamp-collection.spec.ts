@@ -246,6 +246,39 @@ for(const [width,height] of [[320,568],[360,800],[1440,900]] as const) {
   });
 }
 
+for(const [width,height] of [[320,568],[360,640],[375,667],[1440,900]] as const) {
+  test(`a note refusal is seen beside the pinned buttons at ${width}x${height}`,async({page},testInfo)=>{
+    await page.setViewportSize({width,height});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await fixture(page);
+    await page.route('**/api/v1/collections*',route=>route.fulfill({json:{ownerId:STAMP_OWNER,collections:[ISSUED_STAMP],nextCursor:null}}));
+    let reply:'conflict'|'service_unavailable'='conflict';
+    await page.route('**/api/v1/collections/*/note',route=>route.request().method()==='GET'
+      ? route.fulfill({json:{ok:true,note:null}})
+      : route.fulfill({status:reply==='conflict'?409:503,json:{ok:false,error:{code:reply},...(reply==='conflict'
+        ? {note:{body:'Written on another device.',revision:STAMP_OWNER,updatedAt:'2026-12-24T00:00:00Z'}}:{})}}));
+    await page.goto('/shops/m3-api-demo-shop');
+    await page.getByRole('button',{name:'View Atlas Stamp'}).click();
+    const sheet=page.getByTestId('stamp-ceremony');
+    await sheet.getByRole('button',{name:'Add private note'}).click();
+    await page.getByRole('textbox',{name:'Private note'}).fill('Mine.');
+    const save=sheet.getByRole('button',{name:'Save note'});
+    const seen=async(text:string)=>{
+      const line=sheet.getByText(text,{exact:false});
+      await expect(line).toBeInViewport({ratio:1});
+      const [a,b]=[await line.boundingBox(),await save.boundingBox()];
+      expect(a!.y+a!.height).toBeLessThanOrEqual(b!.y);
+    };
+    await save.click();
+    await expect(sheet.getByRole('alert')).toBeFocused();
+    await seen('changed on another device');await seen('Written on another device.');
+    await evidence(page,testInfo,`note-conflict-${width}`);
+    reply='service_unavailable';
+    await save.click();
+    await seen('was not saved');
+  });
+}
+
 test('cancel and resume preflight never request a background fix',async({page})=>{
   const actions=await fixture(page);
   await page.goto('/shops/m3-api-demo-shop?collect=1');

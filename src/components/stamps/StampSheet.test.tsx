@@ -43,6 +43,7 @@ describe("StampSheet", () => {
     const newer = within(dialog).getByRole("button", { name: "Newer stamp" });
 
     expect(within(dialog).getByText("1 of 3")).toBeInTheDocument();
+    expect(within(dialog).getByRole("group", { name: "Your stamps from this shop" })).toHaveTextContent("collected 2026-09-02");
     fireEvent.click(newer);
     expect(date(dialog)).toBe("2026-09-02");
 
@@ -85,7 +86,7 @@ describe("StampSheet", () => {
   it("offers nothing to move between when there is one stamp", () => {
     const { dialog } = open({ impressions: [stamps[0]] });
 
-    expect(within(dialog).queryByRole("group")).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("group", { name: "Your stamps from this shop" })).not.toBeInTheDocument();
     expect(within(dialog).queryByText(/ of /)).not.toBeInTheDocument();
   });
 
