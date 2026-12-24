@@ -226,6 +226,38 @@ for(const [width,height] of [[320,568],[360,800],[1440,900]] as const) {
     expect(action!.y+action!.height).toBeLessThanOrEqual(start.dialog!.y+start.dialog!.height);
     await shop.getByRole('link',{name:'Open in Passport'}).click();
     await expect(page).toHaveURL(new RegExp(`stamp=${rows[2]!.id}$`));
+    // List shows a shop's latest stamp, so an earlier one opens in the sheet.
+    const arrived=page.getByTestId('passport-detail');
+    await expect(arrived.getByText('3 of 4')).toBeVisible();
+    await expect(arrived.locator('time')).toHaveText('2026-02-11');
+    await arrived.getByRole('button',{name:'Close stamp'}).click();
+    const mode=page.getByRole('group',{name:'Passport view'});
+    await expect(page).not.toHaveURL(/stamp=/);
+    await expect(mode.getByRole('button',{name:'List',exact:true})).toBeFocused();
+    await mode.getByRole('button',{name:'Book',exact:true}).click();
+    await mode.getByRole('button',{name:'List',exact:true}).click();
+    await expect(arrived).toHaveCount(0);
+    const place=new URL(page.url()).pathname;
+    await page.goto(`${place}?stamp=${rows[0]!.id}`);
+    await expect(page.getByRole('button',{name:/4 stamps.*latest/})).toBeVisible();
+    await expect(arrived).toHaveCount(0);
+    // A newer stamp arriving later must not open the sheet over the reader.
+    const newer={...rows[0]!,id:'20000000-0000-4000-8000-000000000005',collectedAt:'2026-05-11T03:00:00Z'};
+    await page.route('**/api/v1/collections*',route=>route.fulfill({json:{ownerId:STAMP_OWNER,collections:[newer,...rows],nextCursor:null}}));
+    await page.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('focus'));});
+    await expect(page.getByRole('button',{name:/5 stamps.*latest.*2026-05-11/})).toBeVisible();
+    await expect(arrived).toHaveCount(0);
+    await page.route('**/api/v1/collections*',route=>route.fulfill({json:{ownerId:STAMP_OWNER,collections:rows,nextCursor:null}}));
+    // Tapped inside the app, Book opens at the named stamp's own page.
+    await mode.getByRole('button',{name:'Book',exact:true}).click();
+    await page.goto('/shops/m3-api-demo-shop');
+    await page.getByRole('button',{name:'View Atlas Stamps'}).click();
+    for(let i=0;i<3;i++) await shop.getByRole('button',{name:'Older stamp'}).click();
+    await shop.getByRole('link',{name:'Open in Passport'}).click();
+    await expect(page.locator('[data-passport-mode="book"]')).toBeVisible();
+    await expect(page.locator('[data-passport-mode="book"]').getByText('2026-01-11').first()).toBeVisible();
+    await expect(arrived).toHaveCount(0);
+    await mode.getByRole('button',{name:'List',exact:true}).click();
     await page.goto('/passport');
     await expect(page.getByText('Shops visited')).toBeVisible();
     await expect(page.getByText('1 shop · 4 stamps').first()).toBeVisible();

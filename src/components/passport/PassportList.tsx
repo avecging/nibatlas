@@ -160,7 +160,7 @@ function StampRow({
           <span className={styles.stampMeta}>
             {count > 1 ? `${count} stamps` : collection.localityName}
             <span aria-hidden="true"> · </span>
-            {count > 1 ? "latest " : null}
+            {count > 1 ? <>{" "}latest </> : null}
             <time dateTime={collection.collectedOn}>{collection.collectedOn}</time>
           </span>
         </span>

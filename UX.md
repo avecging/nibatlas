@@ -385,6 +385,8 @@ The shop page and the Passport open the same pop-up. Founder approved it on
 - When a reader has several stamps from one shop, arrows in the header and a
   sideways swipe move between them, newest first, with a count such as
   **2 of 3**. With one stamp there is no count and there are no arrows.
+- A link to an earlier stamp opens the pop-up on that stamp in List, whose row
+  shows only the shop's latest. In Book it opens the stamp's page.
 - The count covers only stamps the reader has. A stamp that was missed is never
   mentioned, and edition numbers are never shown to readers.
 - A second stamp from one shop is not a second visit. Shops and stamps are
