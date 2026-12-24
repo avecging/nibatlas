@@ -6,7 +6,12 @@ import { findPrototypeShop } from "@/src/fixtures/prototype-catalogue";
 import { toStampCollection } from "@/src/fixtures/prototype-passport";
 
 vi.mock("@/src/features/collection/collection-store", () => {
-  const noteDrafts = { read: () => undefined, write: () => {}, clear: () => {} };
+  const drafts = new Map();
+  const noteDrafts = {
+    read: (id: string) => drafts.get(id),
+    write: (id: string, draft: unknown) => drafts.set(id, draft),
+    clear: (id: string) => drafts.delete(id),
+  };
   return { useCollection: () => ({ noteDrafts }) };
 });
 
@@ -104,6 +109,23 @@ describe("StampSheet", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Older stamp" }));
     expect(dialog).toHaveAccessibleName("Ginza Itoya Main Store");
     expect(within(dialog).queryByText("Kept.")).not.toBeInTheDocument();
+  });
+
+  it("keeps unsaved writing with its own stamp when moving away and back", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ ok: true, note: null })));
+    const real = stamps.map((stamp) => ({ ...stamp, simulated: false }));
+    const { dialog } = open({ collection: real[0]!, impressions: real });
+
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Add private note" }));
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Half a thought" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Older stamp" }));
+    expect(within(dialog).queryByRole("textbox")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Open in Passport" })).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Newer stamp" }));
+    expect(within(dialog).getByRole("textbox")).toHaveValue("Half a thought");
+    expect(within(dialog).getByRole("button", { name: "Save note" })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
   });
 
   it("puts Cancel and Save where the main action was while a note is edited", async () => {

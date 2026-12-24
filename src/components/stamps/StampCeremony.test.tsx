@@ -10,6 +10,13 @@ import {
   WithReviewerMode,
 } from "@/src/test/reviewer";
 
+vi.mock("@/src/features/collection/collection-store", () => ({
+  useCollection: () => ({ noteDrafts: { read: () => undefined, write: () => {}, clear: () => {} } }),
+}));
+vi.mock("@/src/features/collection/note-client", () => ({
+  readNote: async () => ({ ok: true, note: null }),
+}));
+
 const shop = findPrototypeShop("ginza-itoya-main-store")!;
 const collection = toStampCollection(shop, "2026-06-12");
 
@@ -106,6 +113,28 @@ describe("StampCeremony", () => {
 
     expect(plate).toHaveAttribute("data-reduced", "false");
     expect(plate).toHaveAttribute("data-phase", "pressing");
+  });
+
+  it("names an earned seal beside the heading", () => {
+    setReducedMotion(true);
+    render(
+      <WithReviewerMode>
+        <StampCeremony
+          collection={{ ...collection, simulated: false }}
+          outcome="issued"
+          seals={[{
+            id: "seal", scope: "country", countryCode: "JP", countryLabel: "Japan",
+            earnedOn: "2026-06-12", derivedFromShopId: collection.shopId, stamp: collection.stamp,
+          }]}
+          passportHref={() => "/passport"}
+          onClose={vi.fn()}
+        />
+      </WithReviewerMode>,
+    );
+
+    const line = screen.getByText(/^Japan country seal earned\./);
+    const facts = screen.getByRole("dialog").querySelector("dl")!;
+    expect(line.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("never presses an impression that was already collected", () => {

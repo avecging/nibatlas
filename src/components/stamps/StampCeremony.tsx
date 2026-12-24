@@ -108,7 +108,7 @@ export function StampCeremony({
         : "A preview impression. Your location was not checked, so this is not a verified visit yet."
       : issued
         // Named here because the seals themselves can start below the fold.
-        ? [...seals.map((seal) => `${sealLabel(seal)} earned.`), "Your verified visit is kept in your private Passport."].join(" ")
+        ? [...(phase === "settled" ? seals : []).map((seal) => `${sealLabel(seal)} earned.`), "Your verified visit is kept in your private Passport."].join(" ")
         : undefined;
 
   return (
