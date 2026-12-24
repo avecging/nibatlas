@@ -57,6 +57,72 @@
   animation: sheet-in var(--motion-panel) var(--ease-paper);
 }
 
+/*
+ * The framed sheet: stamps and seals.
+ *
+ * Its height comes from the screen, never from what is inside it.
+ */
+.scrim[data-framed="true"] {
+  /* A definite row, so the sheet's maximum is exactly the room on screen. */
+  grid-template-rows: minmax(0, 1fr);
+  place-items: start center;
+}
+
+.scrim[data-framed="true"] .dialog {
+  height: 41rem;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  /* Room for a focus ring inside the edge that clips it. */
+  margin-inline: calc(var(--space-1) * -1);
+  padding-inline: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/*
+ * A short window, a phone on its side, or a page zoomed in: the artwork would
+ * leave no room to read, so it scrolls with the rest.
+ */
+@media (max-height: 36rem) {
+  .main {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .body {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+.body:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.footer {
+  flex: none;
+  padding-top: var(--space-2);
+}
+
+@media (min-width: 1024px) {
+  .scrim[data-framed="true"] {
+    padding-top: var(--space-12);
+  }
+}
+
 /* Header ----------------------------------------------------------------- */
 
 .header {
@@ -70,6 +136,7 @@
 }
 
 .tier {
+  margin-right: auto;
   color: var(--text-secondary);
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-line);

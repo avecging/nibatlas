@@ -376,7 +376,7 @@ network references or raster photographs.
 
 - The illustrator chooses and draws their maker mark into the artwork. Nib Atlas
   does not add, move or replace it.
-- A readable **Illustrated by [name]** credit appears in the product outside the
+- A readable **Created by [name]** credit appears in the product outside the
   artwork.
 - The illustrator approves the exact final artwork and every exported file in
   writing before release. Approval covers the actual files, not merely the

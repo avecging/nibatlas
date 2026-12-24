@@ -8,6 +8,7 @@ import { ImpressionPlate } from "@/src/components/stamps/ImpressionPlate";
 import { ImpressionSheet } from "@/src/components/stamps/ImpressionSheet";
 import { StampArt } from "@/src/components/stamps/StampArt";
 import { StampCredit } from "@/src/components/stamps/StampCredit";
+import { StampSheet } from "@/src/components/stamps/StampSheet";
 import { ButtonLink } from "@/src/components/ui/Button";
 import type { StampCollection } from "@/src/domain/passport";
 import type { EarnedSeal } from "@/src/domain/seals";
@@ -46,6 +47,8 @@ export function sealSubject(seal: EarnedSeal): PassportDetailSubject {
 
 export interface PassportDetailOverlayProps {
   readonly subject: PassportDetailSubject | null;
+  /** Every stamp the reader holds from the subject's shop, newest first. */
+  readonly impressions?: readonly StampCollection[] | undefined;
   readonly onClose: () => void;
   /**
    * The Passport route the reader is on.
@@ -59,77 +62,6 @@ export interface PassportDetailOverlayProps {
    * Unused for a seal, which has no shop to go on to.
    */
   readonly returnHref?: string | undefined;
-}
-
-/** The impression, at a size worth looking at, on the paper it was pressed onto. */
-function ImpressionDetail({
-  collection,
-  headingId,
-  returnHref,
-}: {
-  readonly collection: StampCollection;
-  readonly headingId: string;
-  readonly returnHref: string;
-}) {
-  return (
-    <>
-      <div className={styles.plate} data-no-drag="true">
-        <ImpressionPlate size="detail">
-          <StampArt
-            stamp={collection.stamp}
-            title={collection.shopNameSnapshot}
-            localTitle={collection.shopLocalNameSnapshot}
-            localTitleLang={collection.shopLocalNameLangSnapshot}
-            subtitle={collection.collectedOn}
-          />
-        </ImpressionPlate>
-      </div>
-
-      <h2 className={styles.name} id={headingId}>
-        {collection.shopNameSnapshot}
-      </h2>
-      {collection.shopLocalNameSnapshot ? (
-        <p
-          className={styles.localName}
-          lang={collection.shopLocalNameLangSnapshot} dir="auto"
-        >
-          {collection.shopLocalNameSnapshot}
-        </p>
-      ) : null}
-
-      <dl className={styles.facts}>
-        <div>
-          <dt>Locality</dt>
-          <dd>{collection.localityName}</dd>
-        </div>
-        <div>
-          <dt>Country</dt>
-          <dd>{collection.countryLabel}</dd>
-        </div>
-        <div>
-          <dt>Collected</dt>
-          <dd>
-            <time dateTime={collection.collectedOn}>{collection.collectedOn}</time>
-          </dd>
-        </div>
-      </dl>
-
-      <StampCredit stamp={collection.stamp} />
-      {collection.shopSlug ? <div className={styles.actions}>
-        <ButtonLink
-          href={`/shops/${collection.shopSlug}?from=passport&back=${encodeURIComponent(
-            // The anchor, not just the route: a stamp opened from a locality's
-            // second page has to come back to that page.
-            passportHrefWithAnchor(returnHref, collection.id),
-          )}`}
-          variant="primary"
-          fullWidth
-        >
-          Open shop
-        </ButtonLink>
-      </div> : <p>This shop page is no longer available.</p>}
-    </>
-  );
 }
 
 /**
@@ -157,12 +89,6 @@ function SealDetail({
 
   return (
     <>
-      <div className={styles.plate} data-no-drag="true">
-        <ImpressionPlate size="detail">
-          <StampArt stamp={seal.stamp} title={name} subtitle={seal.earnedOn} />
-        </ImpressionPlate>
-      </div>
-
       <h2 className={styles.name} id={headingId}>
         {name}
       </h2>
@@ -201,52 +127,92 @@ function SealDetail({
  * overlay, because they are the same act: tap the artwork, see it properly.
  *
  * What differs is the content, and only the content. Each subject states what its
- * own kind records and nothing more — no rating, no note, no sharing, no visit
- * history.
+ * own kind records and nothing more — no rating, no sharing, no visit history. A
+ * shop stamp also carries the reader's own private note; a seal, which is derived
+ * rather than visited, does not.
  *
  * WP5 made the sheet itself shared material rather than a second approximation
  * of one. `ImpressionSheet` owns the surface, the header and the dismissal;
- * `ImpressionPlate` owns the paper; and the collection ceremony a shop page
- * opens is built from the same two, so an enlarged Passport impression and the
- * collected impression on a shop page are visibly the same object.
+ * `ImpressionPlate` owns the paper; and `StampSheet` is the whole of a stamp's
+ * detail, here and on a shop page, so the two are the same object.
  */
 export function PassportDetailOverlay({
   subject,
+  impressions,
   onClose,
   returnHref = "/passport",
 }: PassportDetailOverlayProps) {
-  const headingId = useId();
   const close = useCallback(() => onClose(), [onClose]);
-  const dialogRef = useDialogFocus<HTMLDivElement>(subject !== null, close);
 
   if (!subject) {
     return null;
   }
 
-  const tier =
-    subject.kind === "impression"
-      ? TIER_LABEL[subject.collection.stamp.tier]
-      : TIER_LABEL[subject.seal.stamp.tier];
+  if (subject.kind === "seal") {
+    return <SealOverlay seal={subject.seal} onClose={close} />;
+  }
+
+  return (
+    <StampSheet
+      key={subject.collection.id}
+      collection={subject.collection}
+      impressions={impressions}
+      onClose={close}
+      testId="passport-detail"
+      action={(shown) =>
+        shown.shopSlug ? (
+          <ButtonLink
+            href={`/shops/${shown.shopSlug}?from=passport&back=${encodeURIComponent(
+              // The anchor, not just the route: a stamp opened from a locality's
+              // second page has to come back to that page.
+              passportHrefWithAnchor(
+                shown.countryCode === subject.collection.countryCode &&
+                  shown.localitySlug === subject.collection.localitySlug
+                  ? returnHref
+                  : "/passport",
+                shown.id,
+              ),
+            )}`}
+            variant="primary"
+            fullWidth
+          >
+            Open shop
+          </ButtonLink>
+        ) : (
+          <p>This shop page is no longer available.</p>
+        )
+      }
+    />
+  );
+}
+
+function SealOverlay({ seal, onClose }: { readonly seal: EarnedSeal; readonly onClose: () => void }) {
+  const headingId = useId();
+  const dialogRef = useDialogFocus<HTMLDivElement>(true, onClose);
 
   return (
     <ImpressionSheet
-      closeLabel={subject.kind === "seal" ? "Close seal" : "Close stamp"}
-      dialogProps={{ "data-detail-kind": subject.kind }}
+      framed
+      closeLabel="Close seal"
+      dialogProps={{ "data-detail-kind": "seal" }}
       dialogRef={dialogRef}
       labelledBy={headingId}
-      onClose={close}
+      onClose={onClose}
       testId="passport-detail"
-      tier={tier}
+      tier={TIER_LABEL[seal.stamp.tier]}
+      art={
+        <div className={styles.plate} data-no-drag="true">
+          <ImpressionPlate size="detail">
+            <StampArt
+              stamp={seal.stamp}
+              title={seal.name ?? seal.localityName ?? seal.countryLabel}
+              subtitle={seal.earnedOn}
+            />
+          </ImpressionPlate>
+        </div>
+      }
     >
-      {subject.kind === "impression" ? (
-        <ImpressionDetail
-          collection={subject.collection}
-          headingId={headingId}
-          returnHref={returnHref}
-        />
-      ) : (
-        <SealDetail headingId={headingId} seal={subject.seal} />
-      )}
+      <SealDetail headingId={headingId} seal={seal} />
     </ImpressionSheet>
   );
 }

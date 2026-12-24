@@ -29,7 +29,7 @@ test("the stamp ceremony has an instant reduced-motion treatment", async ({ page
   ).toBeCloseTo(1, 1);
 
   // Every part of the outcome is still stated.
-  await expect(dialog.getByRole("status")).toContainText("Juspirit");
+  await expect(dialog.locator("dl")).toContainText("Juspirit");
   await expect(dialog.getByRole("link", { name: /open in passport/i })).toBeVisible();
 });
 

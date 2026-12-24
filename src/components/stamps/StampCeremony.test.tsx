@@ -10,6 +10,13 @@ import {
   WithReviewerMode,
 } from "@/src/test/reviewer";
 
+vi.mock("@/src/features/collection/collection-store", () => ({
+  useCollection: () => ({ noteDrafts: { read: () => undefined, write: () => {}, clear: () => {} } }),
+}));
+vi.mock("@/src/features/collection/note-client", () => ({
+  readNote: async () => ({ ok: true, note: null }),
+}));
+
 const shop = findPrototypeShop("ginza-itoya-main-store")!;
 const collection = toStampCollection(shop, "2026-06-12");
 
@@ -33,8 +40,8 @@ describe("StampCeremony", () => {
       <WithReviewerMode>
         <StampCeremony
           collection={collection}
-          alreadyCollected={false}
-          passportHref="/passport/jp/chuo-tokyo"
+          outcome="issued"
+          passportHref={() => "/passport/jp/chuo-tokyo"}
           onClose={vi.fn()}
         />
       </WithReviewerMode>,
@@ -52,16 +59,17 @@ describe("StampCeremony", () => {
       <WithReviewerMode>
         <StampCeremony
           collection={collection}
-          alreadyCollected={false}
-          passportHref="/passport/jp/chuo-tokyo"
+          outcome="issued"
+          passportHref={() => "/passport/jp/chuo-tokyo"}
           onClose={vi.fn()}
         />
       </WithReviewerMode>,
     );
 
-    expect(
-      screen.getByText(/Ginza Itoya Main Store · Chūō, Tokyo, Japan · 2026-06-12/),
-    ).toBeInTheDocument();
+    const facts = screen.getByRole("dialog").querySelector("dl");
+    for (const fact of ["Ginza Itoya Main Store", "Chūō, Tokyo", "Japan", "2026-06-12"]) {
+      expect(facts).toHaveTextContent(fact);
+    }
     expect(screen.getByRole("link", { name: /open in passport/i })).toHaveAttribute(
       "href",
       "/passport/jp/chuo-tokyo",
@@ -74,8 +82,8 @@ describe("StampCeremony", () => {
       <WithReviewerMode>
         <StampCeremony
           collection={collection}
-          alreadyCollected={false}
-          passportHref="/passport/jp/chuo-tokyo"
+          outcome="issued"
+          passportHref={() => "/passport/jp/chuo-tokyo"}
           onClose={vi.fn()}
         />
       </WithReviewerMode>,
@@ -94,8 +102,8 @@ describe("StampCeremony", () => {
       <WithReviewerMode>
         <StampCeremony
           collection={collection}
-          alreadyCollected={false}
-          passportHref="/passport/jp/chuo-tokyo"
+          outcome="issued"
+          passportHref={() => "/passport/jp/chuo-tokyo"}
           onClose={vi.fn()}
         />
       </WithReviewerMode>,
@@ -107,14 +115,36 @@ describe("StampCeremony", () => {
     expect(plate).toHaveAttribute("data-phase", "pressing");
   });
 
+  it("names an earned seal beside the heading", () => {
+    setReducedMotion(true);
+    render(
+      <WithReviewerMode>
+        <StampCeremony
+          collection={{ ...collection, simulated: false }}
+          outcome="issued"
+          seals={[{
+            id: "seal", scope: "country", countryCode: "JP", countryLabel: "Japan",
+            earnedOn: "2026-06-12", derivedFromShopId: collection.shopId, stamp: collection.stamp,
+          }]}
+          passportHref={() => "/passport"}
+          onClose={vi.fn()}
+        />
+      </WithReviewerMode>,
+    );
+
+    const line = screen.getByText(/^Japan country seal earned\./);
+    const facts = screen.getByRole("dialog").querySelector("dl")!;
+    expect(line.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("never presses an impression that was already collected", () => {
     setReducedMotion(false);
     const { container } = render(
       <WithReviewerMode>
         <StampCeremony
           collection={collection}
-        alreadyCollected
-          passportHref="/passport/jp/chuo-tokyo"
+          outcome="duplicate"
+          passportHref={() => "/passport/jp/chuo-tokyo"}
           onClose={vi.fn()}
         />
       </WithReviewerMode>,
@@ -132,14 +162,16 @@ describe("StampCeremony", () => {
       <WithReviewerMode>
         <StampCeremony
           collection={collection}
-        alreadyCollected
-          passportHref="/passport/jp/chuo-tokyo"
+          outcome="duplicate"
+          passportHref={() => "/passport/jp/chuo-tokyo"}
           onClose={vi.fn()}
         />
       </WithReviewerMode>,
     );
 
-    expect(screen.getByRole("dialog", { name: /already in your passport/i })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Ginza Itoya Main Store" })).toHaveTextContent(
+      "Already in your Passport.",
+    );
   });
 
   it("closes on Escape", () => {
@@ -150,8 +182,8 @@ describe("StampCeremony", () => {
       <WithReviewerMode>
         <StampCeremony
           collection={collection}
-          alreadyCollected={false}
-          passportHref="/passport/jp/chuo-tokyo"
+          outcome="issued"
+          passportHref={() => "/passport/jp/chuo-tokyo"}
           onClose={onClose}
         />
       </WithReviewerMode>,
@@ -176,8 +208,8 @@ describe("ceremony copy and reviewer mode", () => {
       <WithReviewerMode>
         <StampCeremony
           collection={collection}
-          alreadyCollected={false}
-          passportHref="/passport/jp/chuo-tokyo"
+          outcome="issued"
+          passportHref={() => "/passport/jp/chuo-tokyo"}
           onClose={vi.fn()}
         />
       </WithReviewerMode>,

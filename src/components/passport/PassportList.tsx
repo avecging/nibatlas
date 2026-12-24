@@ -6,11 +6,13 @@ import { useId } from "react";
 import { ImpressionPlate } from "@/src/components/stamps/ImpressionPlate";
 import { StampArt } from "@/src/components/stamps/StampArt";
 import { Icon } from "@/src/components/ui/Icon";
-import type {
-  PassportCountry,
-  PassportLocality,
-  PassportOverview,
-  StampCollection,
+import {
+  groupByShop,
+  stampsAndShops,
+  type PassportCountry,
+  type PassportLocality,
+  type PassportOverview,
+  type StampCollection,
 } from "@/src/domain/passport";
 import type { EarnedSeal } from "@/src/domain/seals";
 
@@ -73,10 +75,6 @@ function localitySealFor(
   );
 }
 
-function stampsLabel(count: number): string {
-  return `${count} ${count === 1 ? "stamp" : "stamps"}`;
-}
-
 /**
  * An earned seal, as artwork you can open.
  *
@@ -123,12 +121,18 @@ function localitiesLabel(count: number): string {
   return `${count} ${count === 1 ? "locality" : "localities"}`;
 }
 
-/** One collected impression. A button, because it enlarges rather than navigates. */
+/**
+ * One shop, by its newest stamp. A button, because it enlarges rather than
+ * navigates; any earlier stamps are a step away in the sheet it opens.
+ */
 function StampRow({
   collection,
+  count,
   onSelect,
 }: {
   readonly collection: StampCollection;
+  /** Stamps held from this shop in this locality. */
+  readonly count: number;
   readonly onSelect: () => void;
 }) {
   return (
@@ -154,8 +158,9 @@ function StampRow({
             </span>
           ) : null}
           <span className={styles.stampMeta}>
-            {collection.localityName}
+            {count > 1 ? `${count} stamps` : collection.localityName}
             <span aria-hidden="true"> · </span>
+            {count > 1 ? "latest " : null}
             <time dateTime={collection.collectedOn}>{collection.collectedOn}</time>
           </span>
         </span>
@@ -197,7 +202,7 @@ function LocalitySection({
             </Link>
           </Heading>
           <p className={styles.localityMeta}>
-            {stampsLabel(locality.collections.length)}
+            {stampsAndShops(locality.collections.length, locality.shopCount)}
           </p>
         </div>
 
@@ -213,11 +218,12 @@ function LocalitySection({
       </div>
 
       <ul className={styles.stampList}>
-        {locality.collections.map((collection) => (
+        {groupByShop(locality.collections).map((group) => (
           <StampRow
-            collection={collection}
-            key={collection.id}
-            onSelect={() => onSelectStamp(collection)}
+            collection={group[0]}
+            count={group.length}
+            key={group[0].shopId}
+            onSelect={() => onSelectStamp(group[0])}
           />
         ))}
       </ul>
@@ -256,7 +262,7 @@ function CountrySection({
             )}
           </h2>
           <p className={styles.countryMeta}>
-            {stampsLabel(country.stampCount)}
+            {stampsAndShops(country.stampCount, country.shopCount)}
             <span aria-hidden="true"> · </span>
             {localitiesLabel(country.localities.length)}
           </p>
@@ -352,15 +358,19 @@ export function PassportList({
       */}
       <dl className={styles.stats}>
         <div className={styles.stat}>
-          <dt className={styles.statLabel}>Shop stamps</dt>
+          <dt className={styles.statLabel}>Shops visited</dt>
+          <dd className={styles.statValue}>{passport.shopCount}</dd>
+        </div>
+        <div className={styles.stat}>
+          <dt className={styles.statLabel}>Stamps</dt>
           <dd className={styles.statValue}>{passport.stampCount}</dd>
         </div>
         <div className={styles.stat}>
-          <dt className={styles.statLabel}>Countries visited</dt>
+          <dt className={styles.statLabel}>Countries</dt>
           <dd className={styles.statValue}>{passport.countryCount}</dd>
         </div>
         <div className={styles.stat}>
-          <dt className={styles.statLabel}>Localities visited</dt>
+          <dt className={styles.statLabel}>Localities</dt>
           <dd className={styles.statValue}>{passport.localityCount}</dd>
         </div>
       </dl>

@@ -239,9 +239,9 @@ describe("List mode", () => {
     seed({ collection: "seeded" });
     await renderPassport();
 
-    const stamps = screen.getByText("Shop stamps").parentElement;
-    const countries = screen.getByText("Countries visited").parentElement;
-    const localities = screen.getByText("Localities visited").parentElement;
+    const stamps = screen.getByText("Shops visited").parentElement;
+    const countries = screen.getByText("Countries").parentElement;
+    const localities = screen.getByText("Localities").parentElement;
 
     expect(stamps?.textContent).toContain(String(prototypeSeedCollections.length));
     expect(countries?.textContent).toContain("3");
@@ -899,7 +899,7 @@ describe("the identity page", () => {
   it("reports the collection's own counts", () => {
     renderIdentity(null);
 
-    expect(screen.getByText("Shop stamps").parentElement?.textContent).toContain(
+    expect(screen.getByText("Shops visited").parentElement?.textContent).toContain(
       String(prototypeSeedCollections.length),
     );
   });

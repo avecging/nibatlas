@@ -120,7 +120,7 @@ The interface owns:
 - shop/locality/country classification;
 - collection date;
 - translations;
-- full **Illustrated by [name]** credit;
+- full **Created by [name]** credit;
 - accessibility text; and
 - any other system or collection metadata.
 

@@ -32,6 +32,22 @@ Start with checks relevant to the change. Required GitHub checks remain unchange
 names, not six commands to run after every edit. Database tests are documented in
 `supabase/tests/README.md`; Worker tests require the setup in the CI job.
 
+### Worker authentication runtime pin
+
+The Worker authentication job intentionally uses Node.js `24.22.1` rather than
+floating within Node 24. On the same Ubuntu runner image (`20261214.36.1`),
+Node `24.24.0` failed seven of eight tests at the Node-side local HTTPS request
+boundary with socket hang-ups; `24.22.1` passed all eight. The pin is a narrow
+CI compatibility workaround, not a change to application authentication or a
+claim about the underlying Node/workerd defect. Other CI jobs keep Node 24.
+
+To bump the pin, change only that job's `node-version` in a short-lived PR,
+run the complete unchanged Worker authentication suite over local HTTPS, and
+verify all required CI checks. Record the tested Node and runner versions before
+merging. Do not disable TLS, weaken assertions, skip tests or add retries merely
+to obtain a green job. Revisit the pin when a newer supported Node patch is
+available; it is not a permanent security-update freeze.
+
 Available application checks:
 
 - `pnpm lint`

@@ -5,7 +5,10 @@ import {
   countriesByRecency,
   findPassportCountry,
   findPassportLocality,
+  groupByShop,
+  impressionsFrom,
   localitiesByRecency,
+  stampsAndShops,
 } from "@/src/domain/passport";
 import { prototypeSeedCollections } from "@/src/fixtures/prototype-passport";
 
@@ -105,5 +108,47 @@ describe("buildPassport", () => {
 
     expect(empty.stampCount).toBe(0);
     expect(empty.countries).toEqual([]);
+  });
+});
+
+describe("a shop with several stamps", () => {
+  const seed = prototypeSeedCollections.find((row) => row.countryCode === "TW")!;
+  const first = { ...seed, id: "a", collectedOn: "2026-01-02", collectedAt: "2026-01-02T01:00:00Z" };
+  const second = { ...seed, id: "b", collectedOn: "2026-05-02", collectedAt: "2026-05-02T01:00:00Z" };
+  const sameDay = { ...seed, id: "0", collectedOn: "2026-05-02", collectedAt: "2026-05-02T09:00:00Z" };
+  const others = prototypeSeedCollections.filter((row) => row.shopId !== seed.shopId);
+
+  it("counts one shop and every stamp", () => {
+    const passport = buildPassport([...others, first, second]);
+
+    expect(passport.stampCount).toBe(others.length + 2);
+    expect(passport.shopCount).toBe(others.length + 1);
+  });
+
+  it("orders them newest first, settling a shared date by the exact time", () => {
+    for (const input of [[first, second, sameDay], [sameDay, second, first]]) {
+      expect(impressionsFrom([...others, ...input], seed.shopId).map((row) => row.id)).toEqual(["0", "b", "a"]);
+      const localities = buildPassport(input).countries[0]!.localities;
+      expect(localities[0]!.collections.map((row) => row.id)).toEqual(["0", "b", "a"]);
+    }
+  });
+
+  it("shows the latest stamp even when a shop was renamed on the same day", () => {
+    const earlier = { ...second, shopNameSnapshot: "Alpha" };
+    const later = { ...sameDay, shopNameSnapshot: "Zulu" };
+    expect(groupByShop([earlier, later])[0]?.[0]).toBe(later);
+  });
+
+  it("groups them under their shop without dropping one", () => {
+    const groups = groupByShop(buildPassport([first, second, sameDay]).countries[0]!.localities[0]!.collections);
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toHaveLength(3);
+  });
+
+  it("mentions shops only once they differ from stamps", () => {
+    expect(stampsAndShops(1, 1)).toBe("1 stamp");
+    expect(stampsAndShops(3, 3)).toBe("3 stamps");
+    expect(stampsAndShops(3, 1)).toBe("1 shop · 3 stamps");
   });
 });

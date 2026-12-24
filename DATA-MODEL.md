@@ -16,6 +16,7 @@ not imply a complete UI, public endpoint or hosted runtime acceptance.
 | `profiles`, `saved_shops` | Implemented account tables with owner-scoped access |
 | `localities`, `shops`, `shop_aliases`, `shop_links`, `shop_images`, attributes/join tables, `shop_sources`, `shop_source_claims` | Implemented catalogue tables; public access uses bounded safe projections. `shop_images` existence does not mean photo attachment/delivery is complete |
 | `stamps`, `stamp_artwork_versions`, `stamp_collections` | Implemented versioned artwork, simplified #73 uploaded-art activation/delivery and immutable collection foundations; #70/#71 remain deferred |
+| `stamp_notes` | Implemented private, mutable owner note per collection (max 2,000 characters); see `docs/api/collections-v1.md` |
 | `verification_attempts`, `stamp_private` policy/nonces/rate buckets | Implemented internal verification records, not direct public APIs |
 | `admin_audit_log`, `shop_working_copies`, `media_uploads` | Implemented restricted internal records, accessed through controlled operations |
 | `import_batches` | Planned for M6 WP4; no migration/table yet |

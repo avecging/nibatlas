@@ -41,6 +41,8 @@ export interface PassportLocality {
    * order below.
    */
   readonly mostRecentOn: string;
+  /** Distinct shops, which is not the stamp count once a shop has two. */
+  readonly shopCount: number;
 }
 
 export interface PassportCountry {
@@ -49,12 +51,15 @@ export interface PassportCountry {
   readonly slug: string;
   readonly localities: readonly PassportLocality[];
   readonly stampCount: number;
+  readonly shopCount: number;
   /** Local date of the newest impression anywhere in the country. */
   readonly mostRecentOn: string;
 }
 
 export interface PassportOverview {
   readonly stampCount: number;
+  /** Distinct shops visited. A second stamp from one shop is not a second visit. */
+  readonly shopCount: number;
   readonly countryCount: number;
   readonly localityCount: number;
   readonly countries: readonly PassportCountry[];
@@ -68,12 +73,73 @@ export interface PassportOverview {
  * shape is left out here so no surface can quietly reintroduce it.
  */
 
+/** Exact instant, then id, so one shop's stamps keep one order on a shared date. */
+function byInstantDesc(a: StampCollection, b: StampCollection): number {
+  const instants = Date.parse(b.collectedAt ?? "") - Date.parse(a.collectedAt ?? "");
+
+  return instants || b.id.localeCompare(a.id);
+}
+
 function byCollectedDesc(a: StampCollection, b: StampCollection): number {
   if (a.collectedOn === b.collectedOn) {
-    return a.shopNameSnapshot.localeCompare(b.shopNameSnapshot);
+    return a.shopNameSnapshot.localeCompare(b.shopNameSnapshot) || byInstantDesc(a, b);
   }
 
   return a.collectedOn < b.collectedOn ? 1 : -1;
+}
+
+export function countShops(collections: readonly StampCollection[]): number {
+  return new Set(collections.map((collection) => collection.shopId)).size;
+}
+
+function newestFirst(a: StampCollection, b: StampCollection): number {
+  if (a.collectedOn === b.collectedOn) return byInstantDesc(a, b);
+  return a.collectedOn < b.collectedOn ? 1 : -1;
+}
+
+/** Every impression from one shop, newest first. A shop can have several. */
+export function impressionsFrom(
+  collections: readonly StampCollection[],
+  shopId: string,
+): readonly StampCollection[] {
+  return collections
+    .filter((collection) => collection.shopId === shopId)
+    .sort(newestFirst);
+}
+
+/** One entry per shop, in the order each shop's newest impression appears. */
+export function groupByShop(
+  collections: readonly StampCollection[],
+): readonly (readonly [StampCollection, ...StampCollection[]])[] {
+  const groups = new Map<string, [StampCollection, ...StampCollection[]]>();
+
+  for (const collection of collections) {
+    const group = groups.get(collection.shopId);
+
+    if (group) {
+      group.push(collection);
+    } else {
+      groups.set(collection.shopId, [collection]);
+    }
+  }
+
+  // Passport pages sort same-day shops alphabetically. A renamed shop
+  // must still show its most recent stamp first within its own row.
+  for (const group of groups.values()) group.sort(newestFirst);
+  return [...groups.values()];
+}
+
+/**
+ * "3 stamps", or "2 shops · 3 stamps" once those are different facts.
+ *
+ * A reader with one stamp per shop sees exactly what they always did.
+ */
+export function stampsAndShops(stampCount: number, shopCount: number): string {
+  const stamps = `${stampCount} ${stampCount === 1 ? "stamp" : "stamps"}`;
+
+  return shopCount === stampCount
+    ? stamps
+    : `${shopCount} ${shopCount === 1 ? "shop" : "shops"} · ${stamps}`;
 }
 
 export function countrySlug(countryCode: CountryCode): string {
@@ -109,6 +175,7 @@ export function buildPassport(collections: readonly StampCollection[]): Passport
           // `countryCollections` is already newest-first, and bucketing
           // preserves that, so the first entry is the newest.
           mostRecentOn: localityCollections[0]?.collectedOn ?? "",
+          shopCount: countShops(localityCollections),
         }))
         .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -118,6 +185,7 @@ export function buildPassport(collections: readonly StampCollection[]): Passport
         slug: countrySlug(countryCode),
         localities: localityViews,
         stampCount: countryCollections.length,
+        shopCount: countShops(countryCollections),
         mostRecentOn: countryCollections[0]?.collectedOn ?? "",
       };
     },
@@ -127,6 +195,7 @@ export function buildPassport(collections: readonly StampCollection[]): Passport
 
   return {
     stampCount: ordered.length,
+    shopCount: countShops(ordered),
     countryCount: countryViews.length,
     localityCount: countryViews.reduce(
       (total, country) => total + country.localities.length,

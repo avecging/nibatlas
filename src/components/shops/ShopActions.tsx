@@ -7,7 +7,7 @@ import { useDialogFocus } from "@/src/components/hooks/useDialogFocus";
 import { directionsHref } from "@/src/components/shops/directions";
 import { useMapPlatform } from "@/src/components/shops/useMapPlatform";
 import { passportHrefWithAnchor } from "@/src/components/shops/ShopBackLink";
-import { StampCeremony } from "@/src/components/stamps/StampCeremony";
+import { StampCeremony, type StampOutcome } from "@/src/components/stamps/StampCeremony";
 import { VerifiedCollection } from "@/src/components/stamps/VerifiedCollection";
 import { Button, ButtonLink } from "@/src/components/ui/Button";
 import { Icon } from "@/src/components/ui/Icon";
@@ -51,12 +51,13 @@ export function ShopActions({ shop }: { readonly shop: ShopDetail }) {
   const platform = useMapPlatform();
   const [preflightOpen, setPreflightOpen] = useState(false);
   const [ceremony, setCeremony] = useState<StampCollection | null>(null);
-  const [wasAlreadyCollected, setWasAlreadyCollected] = useState(false);
+  const [outcome, setOutcome] = useState<StampOutcome>("viewed");
 
   const closePreflight = useCallback(() => setPreflightOpen(false), []);
   const preflightRef = useDialogFocus<HTMLDivElement>(preflightOpen, closePreflight);
 
-  const existing = collection.collectionForShop(shop.id);
+  const impressions = collection.impressionsForShop(shop.id);
+  const existing = impressions[0];
   /** Simulated collection is fixture/reviewer-only. See the button below. */
   const { simulatedCollection } = catalogue;
 
@@ -85,7 +86,7 @@ export function ShopActions({ shop }: { readonly shop: ShopDetail }) {
    * `StampCeremony` suppresses the press for an impression it did not just take.
    */
   function viewCollectedImpression(collected: StampCollection) {
-    setWasAlreadyCollected(true);
+    setOutcome("viewed");
     setCeremony(collected);
   }
 
@@ -101,7 +102,7 @@ export function ShopActions({ shop }: { readonly shop: ShopDetail }) {
     const alreadyCollected = existing !== undefined;
     const issued = collection.collectStamp(shop);
 
-    setWasAlreadyCollected(alreadyCollected);
+    setOutcome(alreadyCollected ? "duplicate" : "issued");
     setPreflightOpen(false);
     setCeremony(issued);
     noopTelemetry.record("stamp_collected", {
@@ -249,8 +250,9 @@ export function ShopActions({ shop }: { readonly shop: ShopDetail }) {
       {ceremony ? (
         <StampCeremony
           collection={ceremony}
-          alreadyCollected={wasAlreadyCollected}
-          passportHref={passportHrefWithAnchor(localityHref, ceremony.id)}
+          impressions={impressions}
+          outcome={outcome}
+          passportHref={(shown) => passportHrefWithAnchor(localityHref, shown.id)}
           onClose={() => setCeremony(null)}
         />
       ) : null}

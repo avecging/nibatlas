@@ -52,6 +52,9 @@ Failures use WP2's `{ok:false,error:{code}}`: `invalid_request` (400),
   original impression.
 - Only confirmed `success` runs the existing 780ms ceremony. A duplicate opens
   the historical impression without another press. Reduced motion is retained.
+- Clients must accept several impressions with one `shopId`. An impression is
+  identified by its collection `id`; `shopId` groups them, newest first. No shop
+  has a second collectable stamp yet, and issuance rules are unchanged.
 - Issuance upserts by collection ID into the one shared provider; visited markers,
   cards, shop state, counts and Passport groups update together. A stale read
   cannot overwrite a newly issued stamp. Failed refreshes retain loaded history.
@@ -64,6 +67,45 @@ Failures use WP2's `{ok:false,error:{code}}`: `invalid_request` (400),
   the device may remember List/Book choice and whether the cover was opened.
   The owner-scoped provider survives route unmounts, so returning from a shop
   restores the list scroll offset and book position without writing either to disk.
+
+## Stamp notes
+
+`GET | PUT | DELETE /api/v1/collections/[collectionId]/note` keeps one optional
+private plain-text note per collected stamp. It requires the cookie-bound owner;
+mutations also require exact same-origin JSON. PUT takes `{body, revision}` and
+DELETE takes `{revision}`, where `revision` is the UUID last read, or null when
+creating. Success is `{ok:true, note: {body, revision, updatedAt} | null}`.
+
+Limit: 2,000 Unicode code points after newline normalization and trimming,
+enforced in the browser, route and database. Blank notes are refused; removing a
+note is DELETE. Each write replaces the revision. A stale write changes nothing
+and returns 409 `conflict` with the current note, so two devices cannot silently
+overwrite each other. A retry of an already-saved body succeeds.
+
+`stamp_notes` is separate from `stamp_collections`; impressions stay immutable.
+Browsers and the service role have no table grants. Three owner-checked RPCs are
+the only access. Another owner's stamp and an unknown one both return 404.
+Account deletion cascades to notes. Notes load when a stamp is opened and are not
+part of the collections response. The client keeps note text in memory only,
+including unsaved drafts, which end at sign-out or reload. The note area is
+excluded from session replay. Fixture and reviewer stamps have no notes.
+
+Product rules (#11): a note belongs to one collected impression, so it can be added
+only after collection. One stamp per shop means one note per shop today; if #70
+adds recollection, each new impression gets its own note. Plain text only. The
+interface shows when a note was last edited, in the reader's local time; saving
+unchanged text does not move it. The creation time is stored but not shown. Saving needs a
+connection: offline, the unsaved text stays open and in memory for retry. There are
+no earlier device-local notes to migrate, and clearing local data does not affect
+account notes. Account export (M8) must include notes.
+
+Retention: deleting a note or account removes the live row immediately. Encrypted
+backups taken earlier still contain it until backup retention removes them; see
+`docs/runbooks/drive-backups.md`. A restore must not be used to revive deleted notes.
+
+Failures: 400 `invalid_request`, 401 `authentication_required`, 403
+`untrusted_origin`, 404 `not_found`, 409 `conflict`, 503 `service_unavailable`.
+Apply the migration before deploying the application.
 
 ## Geographic seals (Package E)
 

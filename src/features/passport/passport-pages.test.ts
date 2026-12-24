@@ -14,7 +14,6 @@ import {
   pageIndexForCountry,
   pageIndexForLocality,
   pageIndexForPlace,
-  pageIndexForShop,
   placeForPage,
   SEALS_PAGE_INDEX,
   STAMPS_PER_PAGE,
@@ -171,8 +170,11 @@ describe("buildPassportPages", () => {
     }
   });
 
-  it("locates the page holding a given shop's impression", () => {
-    const index = pageIndexForShop(pages, "ginza-itoya-main-store");
+  it("locates the page holding a given impression", () => {
+    const id = pages
+      .flatMap((page) => (page.kind === "locality" ? page.collections : []))
+      .find((collection) => collection.shopSlug === "ginza-itoya-main-store")!.id;
+    const index = pageIndexForCollection(pages, id);
 
     expect(index).not.toBeNull();
 
@@ -196,7 +198,7 @@ describe("buildPassportPages", () => {
   });
 
   it("returns null for something the Passport does not hold", () => {
-    expect(pageIndexForShop(pages, "not-a-shop")).toBeNull();
+    expect(pageIndexForCollection(pages, "not-an-impression")).toBeNull();
     expect(pageIndexForLocality(pages, "JP", "nowhere")).toBeNull();
   });
 

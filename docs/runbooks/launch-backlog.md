@@ -46,7 +46,7 @@ umbrella #34 is also closed; production authentication remains separate launch w
 | #19 — illustrator credit | Coordinate with #32; do not treat as a separate competing implementation. |
 | #28 — artwork layers/ink | Coordinate with #32 using current BRAND and illustration guide. Its old compact-proof/texture wording must not override the newer intact-art contract. |
 | #27 — city-state seal labels | Revisit with geographic seal/art delivery. The old generated composition is not a reason to alter approved human artwork. Preserve geographic relationships outside the art. |
-| #11 — private notes | After launch; requires its own data/lifecycle decisions. |
+| #11 — private notes | Founder brought forward on 24 December 2026 after tester feedback. One private note per collected stamp; contract in `docs/api/collections-v1.md`. |
 | #12 — Passport visibility | After launch; keep Passport private until its explicit privacy model ships. |
 | #13 — sharing | After launch; requires placement/privacy decisions, especially for Passport and artwork. |
 | #14 — trips | After launch; a substantial separate feature. |

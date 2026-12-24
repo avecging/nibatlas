@@ -180,7 +180,7 @@ test.describe("List and Book", () => {
     await useNormalMode(page);
     await seedSampleCollection(page, "normal");
     await page.goto("/passport");
-    await expect(page.getByText("Shop stamps")).toBeVisible();
+    await expect(page.getByText("Shops visited")).toBeVisible();
 
     // Reviewer mode shows its own seeded demonstration collection…
     await page.goto("/passport?review=1");
@@ -190,7 +190,7 @@ test.describe("List and Book", () => {
 
     // …and coming back, the tester's own is untouched.
     await page.goto("/passport?review=0");
-    await expect(page.getByText("Shop stamps")).toBeVisible();
+    await expect(page.getByText("Shops visited")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Japan" })).toBeVisible();
   });
 });
@@ -211,9 +211,9 @@ test.describe("List mode", () => {
     const stats = page.getByRole("heading", { level: 1, name: "Passport" });
     await expect(stats).toBeVisible();
 
-    await expect(page.getByText("Shop stamps")).toBeVisible();
-    await expect(page.getByText("Countries visited")).toBeVisible();
-    await expect(page.getByText("Localities visited")).toBeVisible();
+    await expect(page.getByText("Shops visited")).toBeVisible();
+    await expect(page.getByText("Countries", { exact: true })).toBeVisible();
+    await expect(page.getByText("Localities", { exact: true })).toBeVisible();
 
     // Three countries are visited while only one country seal is earned, so a
     // seal is plainly not standing in for a visit.
@@ -284,7 +284,7 @@ test.describe("List mode", () => {
 
   /** Scrolls the overview and returns the offset the Passport recorded. */
   async function scrollAndRemember(page: Page, top: number) {
-    await expect(page.getByText("Shop stamps")).toBeVisible();
+    await expect(page.getByText("Shops visited")).toBeVisible();
     await page.evaluate((offset) => window.scrollTo({ top: offset }), top);
 
     await expect
@@ -308,7 +308,7 @@ test.describe("List mode", () => {
     await expect(page.getByTestId("passport-pager")).toBeVisible();
 
     await modeButton(page, "List").click();
-    await expect(page.getByText("Shop stamps")).toBeVisible();
+    await expect(page.getByText("Shops visited")).toBeVisible();
 
     await expect
       .poll(async () => page.evaluate(() => Math.round(window.scrollY)), {
@@ -345,7 +345,7 @@ test.describe("List mode", () => {
       .getByRole("navigation", { name: "Passport" })
       .getByRole("link", { name: "Passport" })
       .click();
-    await expect(page.getByText("Shop stamps")).toBeVisible();
+    await expect(page.getByText("Shops visited")).toBeVisible();
 
     await expect
       .poll(async () => Math.abs(await page.evaluate(() => Math.round(window.scrollY)) - remembered), {
@@ -369,7 +369,7 @@ test.describe("List mode", () => {
 
   test("remembers where the reader had scrolled to", async ({ page }) => {
     await page.goto("/passport");
-    await expect(page.getByText("Shop stamps")).toBeVisible();
+    await expect(page.getByText("Shops visited")).toBeVisible();
 
     await page.evaluate(() => window.scrollTo({ top: 600 }));
     await expect
@@ -379,7 +379,7 @@ test.describe("List mode", () => {
     const remembered = ((await storedView(page))?.listScrollTop ?? 0) as number;
 
     await page.reload();
-    await expect(page.getByText("Shop stamps")).toBeVisible();
+    await expect(page.getByText("Shops visited")).toBeVisible();
     await expect
       .poll(async () => page.evaluate(() => Math.round(window.scrollY)), {
         timeout: 5000,

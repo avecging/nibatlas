@@ -97,8 +97,9 @@
 }
 
 .identityFacts {
-  display: flex;
-  gap: 1.6em;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0.8em 2.4em;
   margin-top: 0.6em;
 }
 

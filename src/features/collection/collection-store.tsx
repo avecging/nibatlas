@@ -15,6 +15,7 @@ import {
 
 import {
   buildPassport,
+  impressionsFrom,
   type PassportOverview,
   type StampCollection,
 } from "@/src/domain/passport";
@@ -123,12 +124,22 @@ function baselineFor(scope: CollectionScope): PersistedState {
     : { savedShopIds: [], collections: [] };
 }
 
+export interface NoteDraft { readonly body: string; readonly revision: string | null }
+export interface NoteDrafts {
+  read(collectionId: string): NoteDraft | undefined;
+  write(collectionId: string, draft: NoteDraft): void;
+  /** With `body`, clears only if nothing has been typed since that body was sent. */
+  clear(collectionId: string, body?: string): void;
+}
+
 export interface CollectionStore {
   readonly source?: 'account';
   readonly readStatus?: 'loading' | 'ready' | 'error' | 'signed-out' | 'unavailable';
   readonly accountOwner?: string | null;
   /** Account-lifetime navigation memory; never serialized to browser storage. */
   readonly passportViewMemory?: { read(): PassportViewRecord; write(value: PassportViewRecord): void };
+  /** Unsaved stamp notes, in memory only. Survives a closed sheet; ends with the sign-in. */
+  readonly noteDrafts?: NoteDrafts;
   retryRead?(): void;
   acceptIssued?(collection: StampCollection): void;
   readonly savedShopIds: ReadonlySet<string>;
@@ -157,7 +168,8 @@ export interface CollectionStore {
   toggleSaved(shopId: string): boolean;
   /** Removes only identifiers that an account import safely reconciled or skipped. */
   retireSavedShopIds(shopIds: readonly string[]): void;
-  collectionForShop(shopId: string): StampCollection | undefined;
+  /** Every impression from one shop, newest first; empty when never visited. */
+  impressionsForShop(shopId: string): readonly StampCollection[];
   localitySeal(countryCode: CountryCode, localitySlug: string): EarnedSeal | undefined;
   countrySeal(countryCode: CountryCode): EarnedSeal | undefined;
   /** Idempotent: collecting twice returns the existing impression. */
@@ -539,8 +551,7 @@ export function CollectionProvider({ children }: { readonly children: ReactNode 
       isVisited: (shopId: string) => visitedSet.has(shopId),
       toggleSaved,
       retireSavedShopIds,
-      collectionForShop: (shopId: string) =>
-        collections.find((collection) => collection.shopId === shopId),
+      impressionsForShop: (shopId: string) => impressionsFrom(collections, shopId),
       localitySeal: (countryCode: CountryCode, localitySlug: string) =>
         localitySealFor(derived.seals, countryCode, localitySlug),
       countrySeal: (countryCode: CountryCode) =>
@@ -574,11 +585,32 @@ export function CollectionProvider({ children }: { readonly children: ReactNode 
 function AccountCollectionBoundary({ local, children }: { readonly local: CollectionStore; readonly children: ReactNode }) {
   const { session } = useAccountSession();
   const owner = session.status === 'signed-in' ? session.userId : null;
-  return <AccountCollections key={owner ?? session.status} owner={owner} local={local}>{children}</AccountCollections>;
+  /*
+   * Drafts live above the keyed boundary on purpose. A phone that wakes without
+   * signal reports the session as unavailable, which remounts everything below;
+   * a half-written note has to outlast that. Entries are filed under their owner,
+   * and a confirmed sign-out drops them.
+   */
+  const drafts = useRef(new Map<string, NoteDraft>());
+  const previousOwner = useRef(owner);
+  useEffect(() => {
+    if (!owner && session.status !== 'signed-out') return;
+    if (previousOwner.current !== owner) drafts.current.clear();
+    previousOwner.current = owner;
+  }, [owner, session.status]);
+  const noteDrafts = useMemo<NoteDrafts>(() => ({
+    read: id => drafts.current.get(`${owner}:${id}`),
+    write: (id, draft) => { drafts.current.set(`${owner}:${id}`, draft); },
+    clear: (id, body) => {
+      const key = `${owner}:${id}`;
+      if (body === undefined || drafts.current.get(key)?.body === body) drafts.current.delete(key);
+    },
+  }), [owner]);
+  return <AccountCollections key={owner ?? session.status} owner={owner} local={local} noteDrafts={noteDrafts}>{children}</AccountCollections>;
 }
 
-function AccountCollections({ owner, local, children }: {
-  readonly owner: string | null; readonly local: CollectionStore; readonly children: ReactNode;
+function AccountCollections({ owner, local, noteDrafts, children }: {
+  readonly owner: string | null; readonly local: CollectionStore; readonly noteDrafts: NoteDrafts; readonly children: ReactNode;
 }) {
   const { session, refresh } = useAccountSession();
   const [collections, setCollections] = useState<readonly StampCollection[]>([]);
@@ -662,7 +694,7 @@ function AccountCollections({ owner, local, children }: {
   }, [owner, retryRead]);
   const visited = useMemo(() => new Set(collections.map(row => row.shopId)), [collections]);
   const value: CollectionStore = {
-    ...local, source:'account', accountOwner:owner, passportViewMemory, collections,
+    ...local, source:'account', accountOwner:owner, passportViewMemory, noteDrafts, collections,
     readStatus: owner ? readStatus : session.status === 'signed-out' ? 'signed-out'
       : session.status === 'loading' ? 'loading' : 'unavailable',
     hydrated: owner ? readStatus === 'ready' || collections.length > 0 : session.status === 'signed-out',
@@ -684,7 +716,7 @@ function AccountCollections({ owner, local, children }: {
     localitySeal:(code,slug)=>sealRows.find(r=>r.award?.scope==='locality'&&r.award.countryCode===code&&r.award.localitySlug===slug)?.award??undefined,
     countrySeal:code=>sealRows.find(r=>r.award?.scope==='country'&&r.award.countryCode===code)?.award??undefined,
     userShopState:{ savedShopIds:local.savedShopIds,visitedShopIds:visited },
-    isVisited:id => visited.has(id), collectionForShop:id => collections.find(row => row.shopId === id),
+    isVisited:id => visited.has(id), impressionsForShop:id => impressionsFrom(collections, id),
     collectStamp:() => { throw new Error('Verified issuance required'); }, retryRead:() => {refresh();retryRead();},acceptIssued,
   };
   return <CollectionContext.Provider value={value}>{children}</CollectionContext.Provider>;
