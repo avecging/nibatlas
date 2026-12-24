@@ -133,6 +133,12 @@ describe("a shop with several stamps", () => {
     }
   });
 
+  it("shows the latest stamp even when a shop was renamed on the same day", () => {
+    const earlier = { ...second, shopNameSnapshot: "Alpha" };
+    const later = { ...sameDay, shopNameSnapshot: "Zulu" };
+    expect(groupByShop([earlier, later])[0]?.[0]).toBe(later);
+  });
+
   it("groups them under their shop without dropping one", () => {
     const groups = groupByShop(buildPassport([first, second, sameDay]).countries[0]!.localities[0]!.collections);
 
