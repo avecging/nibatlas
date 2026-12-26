@@ -26,8 +26,10 @@ const needsOutline = (edition: AdminEdition) => versionOf(edition)?.kind === 'up
  * opposite things: a fix never offers anyone a new stamp, and a release offers
  * one to everybody.
  */
-export function EditionManager({ shopId, shopName, disabled, released }: {
+export function EditionManager({ shopId, shopName, currentVersionId, disabled, released }: {
   readonly shopId: string; readonly shopName: string; readonly disabled: boolean;
+  /** Reloads the list when a fix elsewhere on the page changes the current artwork. */
+  readonly currentVersionId: string;
   /** The current edition changed, so everything else on the page is out of date. */
   readonly released: () => Promise<void>;
 }) {
@@ -40,6 +42,7 @@ export function EditionManager({ shopId, shopName, disabled, released }: {
   const controller = useRef<AbortController | null>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const busy = working || disabled;
 
   const receive = useCallback((value: { editions?: unknown; releaseEnabled?: unknown }) => {
@@ -50,9 +53,14 @@ export function EditionManager({ shopId, shopName, disabled, released }: {
   useEffect(() => {
     const current = new AbortController();
     controller.current = current;
+    return () => current.abort();
+  }, []);
+  useEffect(() => {
+    // Its own signal: a release changes the version, and must not cancel itself.
+    const current = new AbortController();
     call(path, current.signal).then(receive).catch((cause: Error) => { if (!current.signal.aborted) setError(cause.message); });
     return () => current.abort();
-  }, [path, receive]);
+  }, [path, receive, currentVersionId]);
   useEffect(() => { if (confirming) confirmRef.current?.focus(); }, [confirming]);
   useEffect(() => { if (error || notice) feedbackRef.current?.focus(); }, [error, notice]);
 
@@ -74,11 +82,15 @@ export function EditionManager({ shopId, shopName, disabled, released }: {
       setNotice('Private draft started. Add its artwork below.');
     });
   }
-  function bringBack(edition: AdminEdition) {
+  function ask(button: HTMLElement, id: string, action: 'release' | 'discard') {
+    opener.current = button;
+    setConfirming({ id, action });
+  }
+  function bringBack(edition: AdminEdition, button: HTMLElement) {
     void run(async signal => {
       // Older artwork may predate outlines. The admin sees it before confirming.
       if (needsOutline(edition)) await makeOutline(edition, signal);
-      setConfirming({ id: edition.stampId, action: 'release' });
+      ask(button, edition.stampId, 'release');
     });
   }
 
@@ -95,7 +107,8 @@ export function EditionManager({ shopId, shopName, disabled, released }: {
         : { action: 'release', stampId: edition.stampId, revision: edition.revision, currentStampId: current!.stampId })));
       setConfirming(null);
       setNotice(discard ? 'Draft edition discarded.' : `${nameOf(edition)} is now the stamp people collect.`);
-      if (!discard) await released();
+      // The release is done whatever happens to this follow-up read.
+      if (!discard) await released().catch(() => { if (!signal.aborted) setError('The edition was released, but the rest of this page could not refresh. Reload stamps.'); });
     }).finally(() => { if (confirming?.action === 'release') setConfirming(null); });
   }
 
@@ -127,7 +140,7 @@ export function EditionManager({ shopId, shopName, disabled, released }: {
         <td data-label="Fixes">{Math.max(0, edition.versions.filter(version => version.status === 'approved').length - 1) || 'None'}</td>
         <td data-label="Collected">{edition.collected ? 'Yes' : 'Not yet'}</td>
         <td>{edition.state === 'past' && versionOf(edition)?.kind !== 'commissioned' ? <button type="button" disabled={busy || !data.releaseEnabled}
-          aria-label={`Bring back ${nameOf(edition)}`} onClick={() => bringBack(edition)}>Bring back</button> : null}</td>
+          aria-label={`Bring back ${nameOf(edition)}`} onClick={event => bringBack(edition, event.currentTarget)}>Bring back</button> : null}</td>
       </tr>)}</tbody>
     </table> : null}
 
@@ -142,8 +155,8 @@ export function EditionManager({ shopId, shopName, disabled, released }: {
       }} />}
       <div className={styles.actions}>
         <button type="button" disabled={busy || !data!.releaseEnabled || !draftVersion.hasArtwork || needsOutline(draft)}
-          onClick={() => setConfirming({ id: draft.stampId, action: 'release' })}>Release this edition (admin)</button>
-        <button type="button" disabled={busy} onClick={() => setConfirming({ id: draft.stampId, action: 'discard' })}>Discard draft</button>
+          onClick={event => ask(event.currentTarget, draft.stampId, 'release')}>Release this edition (admin)</button>
+        <button type="button" disabled={busy} onClick={event => ask(event.currentTarget, draft.stampId, 'discard')}>Discard draft</button>
       </div>
     </div> : data ? <details className={styles.create}><summary>Start a new edition</summary>
       <form onSubmit={create}><fieldset disabled={busy}><legend>New edition</legend>
@@ -170,7 +183,7 @@ export function EditionManager({ shopId, shopName, disabled, released }: {
       </>}
       <div className={styles.actions}>
         <button type="button" disabled={busy} onClick={() => confirm(chosen)}>{confirming!.action === 'discard' ? 'Discard draft edition' : chosen.state === 'past' ? 'Bring it back' : 'Release edition'}</button>
-        <button type="button" disabled={busy} onClick={() => setConfirming(null)}>Cancel</button>
+        <button type="button" disabled={busy} onClick={() => { setConfirming(null); opener.current?.focus(); }}>Cancel</button>
       </div>
     </div> : null}
   </section>;

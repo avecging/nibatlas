@@ -483,6 +483,16 @@ describe('a new stamp at a shop already collected',()=>{
     expect(screen.getByRole('button',{name:'Try again'})).toBeInTheDocument();
     expect(screen.getByTestId('count')).toHaveTextContent('1');
   });
+  it('stops offering a stamp that turns out not to be current',async()=>{
+    const original=fetch;
+    vi.stubGlobal('fetch',vi.fn(async(input:string,init?:RequestInit)=>input.endsWith('/nonce') ? Response.json({ok:true,status:'duplicate',collection:ISSUED_STAMP}) : original(input,init)));
+    const sheet=await offer();
+    fireEvent.click(within(sheet).getByRole('button',{name:'Collect Stamp'}));
+    await waitFor(()=>expect(within(sheet).getByText(/Use your location once/).parentElement).toHaveFocus());
+    fireEvent.click(within(sheet).getByRole('button',{name:'Check my location'}));
+    fireEvent.click(within(await screen.findByTestId('stamp-ceremony')).getByRole('button',{name:'Close stamp'}));
+    expect(screen.getByRole('button',{name:'View Atlas Stamp'})).toBeInTheDocument();
+  });
   it('says nothing new to someone who has it, or who has none',async()=>{
     rows=[ISSUED_STAMP,issued];
     const view=render(<App/>);expect(await screen.findByRole('button',{name:'View Atlas Stamps'})).toBeInTheDocument();view.unmount();

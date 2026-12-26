@@ -10,8 +10,8 @@ import { EditionManager } from './EditionManager';
 import { ArtworkPicker, call, post, StampPreview } from './StampArtworkTools';
 import styles from './ShopStampAdmin.module.css';
 
-export function ShopStampAdmin({shopId,shopName,archived,localityName='',countryCode='',onPrepared}:{
-  shopId:string;shopName:string;archived:boolean;localityName?:string;countryCode?:string;onPrepared?:()=>Promise<void>;
+export function ShopStampAdmin({shopId,shopName,archived,published=false,localityName='',countryCode='',onPrepared}:{
+  shopId:string;shopName:string;archived:boolean;published?:boolean;localityName?:string;countryCode?:string;onPrepared?:()=>Promise<void>;
 }) {
   const [entries,setEntries]=useState<AdminStampVersion[]>([]),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false);
   const [error,setError]=useState(''),[notice,setNotice]=useState(''),[confirm,setConfirm]=useState<AdminStampVersion|null>(null);
@@ -76,7 +76,7 @@ export function ShopStampAdmin({shopId,shopName,archived,localityName='',country
       <button disabled={busy} onClick={()=>setConfirm(null)}>Cancel</button>
     </div>:null}
   </section>
-    {entries.some(entry=>entry.active) ? <EditionManager key={entries.find(entry=>entry.active)!.id} shopId={shopId} shopName={shopName}
+    {published && entries.some(entry=>entry.active) ? <EditionManager currentVersionId={entries.find(entry=>entry.active)!.id} shopId={shopId} shopName={shopName}
       disabled={busy||archived} released={async()=>{
         setEntries(decodeAdminStamps((await call(path,controller.current!.signal)).entries));
         await onPrepared?.();

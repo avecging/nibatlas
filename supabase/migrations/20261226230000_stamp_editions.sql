@@ -180,7 +180,7 @@ begin
         raise exception 'Artwork or outline missing' using errcode='22023'; end if;
       if exists(select 1 from public.stamp_artwork_versions av join public.stamps x on x.id=av.stamp_id
           where x.shop_id=p_shop and x.id<>st.id and x.edition_number is not null
-            and av.transparent_png_sha256=a.transparent_png_sha256) then
+            and av.approval_status='approved' and av.transparent_png_sha256=a.transparent_png_sha256) then
         raise exception 'Another edition already has this artwork' using errcode='23505'; end if;
     end if;
     if a.approval_status='draft' then
@@ -407,8 +407,8 @@ begin
   return result;
 end; $function$;
 
--- Two changes: a clearer refusal when the stamp changed during a check-in, and
--- the optional edition name inside a new impression's frozen snapshot.
+-- Two changes: a check-in is tied to one stamp from its first step, with a clear
+-- refusal when that stamp is replaced, and the optional edition name inside a new impression's frozen snapshot.
 CREATE OR REPLACE FUNCTION public.stamp_verification_action(p_action text, p_user_id uuid, p_shop_id uuid, p_request_id uuid, p_nonce_hash text, p_payload jsonb DEFAULT '{}'::jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -493,8 +493,8 @@ begin
     return jsonb_build_object('code','duplicate','collection',stamp_private.collection_response(c));
   end if;
   if p_action='nonce' then
-    insert into stamp_private.verification_nonces(request_id,nonce_hash,user_id,shop_id,expires_at,encryption_key)
-    values(p_request_id,p_nonce_hash,p_user_id,p_shop_id,t+interval '90 seconds',extensions.gen_random_bytes(64));
+    insert into stamp_private.verification_nonces(request_id,nonce_hash,user_id,shop_id,expires_at,encryption_key,stamp_id,design_version)
+    values(p_request_id,p_nonce_hash,p_user_id,p_shop_id,t+interval '90 seconds',extensions.gen_random_bytes(64),a.id,a.current_design_version);
     return jsonb_build_object('code','nonce_issued');
   end if;
   if p_action='context_verify' then
@@ -502,6 +502,14 @@ begin
   end if;
   if p_action='context_collect' then
     return jsonb_build_object('code','context','countryCode',s.country_code);
+  end if;
+
+  -- Finding a position can take a while. Null only for a check already under way
+  -- when this was installed; collection still compares those with verification.
+  if p_action='verify' and n.stamp_id is not null
+    and (n.stamp_id,n.design_version) is distinct from (a.id,a.current_design_version) then
+    update stamp_private.verification_nonces set state='failed',encryption_key=null where request_id=n.request_id;
+    return jsonb_build_object('code','stamp_changed');
   end if;
 
   if p_action='verify' then

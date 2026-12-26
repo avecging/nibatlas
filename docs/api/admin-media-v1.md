@@ -301,7 +301,7 @@ GET returns `{editions, releaseEnabled}`. POST actions, all same-origin:
 - `discard {stampId}`: drafts only.
 - `release {stampId, revision, currentStampId}`: admin only, for a draft or a past
   edition. Refused with 409 `releases_off` unless the server has
-  `STAMP_EDITION_RELEASES=enabled`, `revision_conflict` if either edition changed,
+  `STAMP_EDITION_RELEASES=enabled`, `revision_conflict` if this edition changed or another is now current,
   and `duplicate_artwork` if another edition has the same file.
 
 Responses say whether an edition has been collected, never how often. The older

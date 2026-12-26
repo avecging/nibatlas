@@ -113,6 +113,14 @@ export function VerifiedCollection({ shop }: { readonly shop:ShopDetail }) {
       window.removeEventListener('pagehide',invalidate);
     };
   },[discardPending,owner,shop.id]);
+  const stepRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Each step replaces the button that led to it. Follow it, so the new step is
+    // read out and the keyboard stays in the sheet.
+    // Safari does not focus a clicked button, which leaves focus on the sheet itself.
+    const at = document.activeElement;
+    if (open && (at === document.body || (stage !== 'offer' && at?.getAttribute('role') === 'dialog'))) stepRef.current?.focus({preventScroll:true});
+  },[open,stage]);
   const settleRefusal = (controller:AbortController) => {
     uncertainRequests.current.delete(controller);
     setIssuanceUncertain(uncertainRequests.current.size > 0);
@@ -135,6 +143,8 @@ export function VerifiedCollection({ shop }: { readonly shop:ShopDetail }) {
     captureProductEvent('check_in_succeeded');
     store.acceptIssued?.(collection);
     settleIssued();
+    // This page thought another stamp was current, so stop offering that one.
+    if (current && collection.stamp.id !== current.id) setOutdated(true);
     close(); setCeremony({collection,outcome:response.status === 'duplicate' ? 'duplicate' : 'issued'});
     return true;
   };
@@ -256,10 +266,12 @@ export function VerifiedCollection({ shop }: { readonly shop:ShopDetail }) {
         body:<>
           <p>{shop.name}{fresh.label ? ` · ${fresh.label}` : ''}</p>
           {fresh.creatorName ? <p>Created by {fresh.creatorUrl ? <a className={styles.dialogLink} href={fresh.creatorUrl} target="_blank" rel="noreferrer">{fresh.creatorName}</a> : fresh.creatorName}</p>:null}
+          <div ref={stepRef} className={styles.sheetActions} tabIndex={-1}>
           {stage === 'offer' ? <p>Collect it at the shop to see the full artwork. The stamp you already have stays in your Passport.</p>:null}
           {steps}
+          </div>
         </>,
-        action:<div className={styles.sheetActions}>{stepActions}{stage === 'offer' ? null : <Button variant="quiet" fullWidth onClick={() => {if (issuanceUncertain) store.retryRead?.();discardPending();setStage('offer');}}>Cancel</Button>}</div>,
+        action:<div className={styles.sheetActions}>{stepActions}{stage === 'offer' ? null : <Button variant="quiet" fullWidth onClick={() => {if (stage === 'issuing' || issuanceUncertain) {cancel();return;} discardPending();setStage('offer');}}>Cancel</Button>}</div>,
       }}
       action={c => <ButtonLink href={passportHref(c)} variant="primary" fullWidth>Open in Passport</ButtonLink>}/>:null}
     {open && owner && !fresh && stage !== 'offer' ? <div className={styles.backdrop}><div ref={dialogRef} className={styles.dialog}

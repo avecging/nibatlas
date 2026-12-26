@@ -58,12 +58,19 @@ select throws_ok($$select pg_temp.ed(1,'release',jsonb_build_object('stampId',pg
 select throws_ok($$select pg_temp.ed(1,'release',jsonb_build_object('stampId',pg_temp.edition(2)->'stampId','revision',pg_temp.edition(2)->'revision','currentStampId',pg_temp.edition(2)->'stampId'))$$,'PT409',null,'nor against the wrong current edition');
 select ok(not public.shop_detail((select slug from public.shops where id='00000000-0000-4000-8000-000000000301')) ? 'currentStamp','a draft edition is not public');
 
--- A check-in is under way when B is released.
+-- A private, unused fix must not claim the picture for good.
+select public.stamp_artwork_draft_operation('70460000-0000-4000-8000-000000000002','staging','00000000-0000-4000-8000-000000000301','create','{"origin":"commissioned","ink":"plum"}');
+select pg_temp.upload((pg_temp.edition(1)#>>'{versions,0,id}')::uuid,'2');
+
+-- Check-ins are under way when B is released.
+select is(pg_temp.step(5,'70460000-0000-4000-8000-0000000000b1','nonce'),'nonce_issued','another newcomer is still finding their location');
 select is(pg_temp.step(4,'70460000-0000-4000-8000-0000000000a1','nonce'),'nonce_issued','a newcomer starts checking in');
 select is(pg_temp.step(4,'70460000-0000-4000-8000-0000000000a1','verify'),'confirmation_required','and is at the shop');
 select lives_ok($$select pg_temp.release(2)$$,'an admin releases B');
 set constraints all immediate; set constraints all deferred;
 select is(pg_temp.step(4,'70460000-0000-4000-8000-0000000000a1','collect'),'stamp_changed','the newcomer is told, not given a surprise');
+select is(pg_temp.step(5,'70460000-0000-4000-8000-0000000000b1','verify'),'stamp_changed','and so is the one who had not finished');
+select is((select count(*) from public.stamp_collections where user_id='70460000-0000-4000-8000-000000000005'),0::bigint,'neither is given B unasked');
 select is(pg_temp.edition(1)->>'state','past','A is retired');
 select is(pg_temp.edition(1)->>'collected','true','and shows that it was collected');
 select ok(pg_temp.ed(1,'list')::text !~ '"count"','never how many times');

@@ -226,8 +226,9 @@ sheet, with one Passport destination and reduced-motion support.
 
 ## Explicitly deferred
 
-Special/event/seasonal stamps (including the six-week launch signup stamp),
-new editions of a shop stamp (#70) never add a visit or a step towards a seal.
+Special/event/seasonal stamps not tied to a shop (including the six-week launch
+signup stamp) remain deferred. New editions of a shop stamp (#70) are implemented
+and never add a visit or a step towards a seal.
 A new geographic design does not replace an earned impression or permit a second
 award. Reviewer seals remain demonstrations, separate from account awards.
 
@@ -239,9 +240,8 @@ environment-bound R2 path. New uploaded snapshots preserve truthful origin,
 creator name/optional safe link and transparent-PNG checksum only; private storage
 keys, rights evidence and approval paperwork are not copied into collection
 history. Uploaded stamp rendering requests the exact approved version through the
-guarded same-origin PNG route. The current active uploaded version is available
-for a published shop; an owner can still resolve the exact historical uploaded
-version already preserved in their private collection after a redesign. No custom
+guarded same-origin PNG route. Only a reader whose own impression has
+that version can open it, before and after a redesign. No custom
 kind is replaced with generated substitute art. Duplicate protection remains one
 collection per stamp; a new edition is a separate stamp (#70), collected on its own verified visit.
 

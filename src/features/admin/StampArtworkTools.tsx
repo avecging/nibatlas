@@ -22,7 +22,7 @@ const messages:Record<string,string>={
   releases_off:'Releasing editions is switched off on this server. Nothing changed.',
   duplicate_artwork:'Another edition of this stamp already uses this exact artwork.',
   draft_exists:'This shop already has a draft edition. Finish or discard it first.',
-  outline_failed:'No outline could be made from this artwork. Check that it is not empty.',
+  outline_failed:'No outline could be made from this artwork. Check that it is not empty, or simplify its outer edge.',
   authentication_required:'Sign in again to continue.',
   service_unavailable:'Stamp administration is unavailable. Try again.',
 };

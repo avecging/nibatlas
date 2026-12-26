@@ -117,8 +117,10 @@ production values.
 
 When a shop that already had a stamp releases a new one, collectors with the
 earlier stamp see a flat grey outline of it until they collect it. Nib Atlas makes
-this from the artwork's outer edge; there is nothing extra to deliver. Everything
-inside the edge is filled, so a full rectangular frame gives a plain rectangle.
+this from the artwork's outer edge; there is nothing extra to deliver. A closed
+frame is filled completely, so a full rectangular frame gives a plain rectangle.
+If the frame is open, or motifs sit well apart, their rough shapes will show; the
+admin checks the outline before release.
 Tell the illustrator that this outline, with their credit beside it, will be shown.
 
 ## What stays outside the artwork
