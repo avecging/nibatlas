@@ -1,5 +1,8 @@
 import { EXPERIENCE_ICON_KEYS } from '@/src/domain/experience-icons';
-import type { EditorialContent, EditorialReview } from '@/src/domain/shop-detail';
+import { validStoredCreatorCredit } from '@/src/domain/creator-credit';
+import { SHOP_SEAL_SHAPES, type ShopSealShape } from '@/src/domain/shop-seal';
+import { isStampOutline, SEAL_SHAPE_OUTLINES } from '@/src/domain/stamp-outline';
+import type { CurrentStamp, EditorialContent, EditorialReview } from '@/src/domain/shop-detail';
 import { isCountryCode, type CountryCode, type GeoPoint, type ViewportBounds } from "@/src/domain/geo";
 import { isLanguageTag, type LanguageTag } from "@/src/domain/language";
 import {
@@ -90,13 +93,15 @@ export interface PublicShopLinkV1 {
 
 /**
  * Database-backed detail before the presentation adapter adds frontend-only
- * fields. It carries nothing about the shop's stamp: artwork is seen by
- * collecting it, so a provider field that describes it is dropped here.
+ * fields. It never carries a stamp's artwork, which is seen by collecting it, so
+ * a provider field that describes it is dropped here. `currentStamp` is only an
+ * outline and credit, and only for a shop that has had more than one stamp.
  * Evidence references are stable source UUIDs, never display labels.
  */
 export interface ShopDetailReadV1 extends ShopMapSummary {
   readonly review?: EditorialReview;
   readonly editorial?: EditorialContent;
+  readonly currentStamp?: CurrentStamp;
   readonly shortDescription?: string;
   readonly addressLines?: readonly string[];
   readonly postalCode?: string;
@@ -522,6 +527,7 @@ export function decodeShopDetailV1(value: unknown): ShopDetailReadV1 | null {
     ...base,
     ...(review ? { review } : {}),
     ...(item.editorial === undefined ? {} : { editorial: decodeEditorialContent(item.editorial) }),
+    ...(item.currentStamp === undefined ? {} : { currentStamp: decodeCurrentStamp(item.currentStamp) }),
     timezone: string(item["timezone"], "detail.timezone"),
     positionPrecision: enumValue(item["positionPrecision"], POSITION_PRECISIONS, "detail.positionPrecision"),
     shopTypes: arrayOf("shopTypes", (entry, index) => shopType(entry, `detail.shopTypes[${index}]`)),
@@ -558,6 +564,19 @@ export function decodeShopDetailV1(value: unknown): ShopDetailReadV1 | null {
     ...(openingHoursNote === undefined ? {} : { openingHoursNote }),
     ...(lastVerifiedAt === undefined ? {} : { lastVerifiedAt }),
   };
+}
+
+function decodeCurrentStamp(value: unknown): CurrentStamp {
+  const at = 'detail.currentStamp', r = record(value, at);
+  const label = optionalString(r.label, `${at}.label`);
+  if (label !== undefined && label.length > 40) throw new ShopReadContractError(`${at}.label is too long`);
+  if (!validStoredCreatorCredit(r.creatorName, r.creatorUrl)) throw new ShopReadContractError(`${at} has an invalid credit`);
+  if (r.outline !== undefined && !isStampOutline(r.outline)) throw new ShopReadContractError(`${at}.outline is invalid`);
+  const outline = r.outline ?? (SHOP_SEAL_SHAPES.includes(r.shape as ShopSealShape) ? SEAL_SHAPE_OUTLINES[r.shape as ShopSealShape] : undefined);
+  return { id: uuid(r.id, `${at}.id`), ...(label ? { label } : {}),
+    ...(typeof r.creatorName === 'string' ? { creatorName: r.creatorName } : {}),
+    ...(typeof r.creatorUrl === 'string' ? { creatorUrl: r.creatorUrl } : {}),
+    ...(outline === undefined ? {} : { outline }) };
 }
 
 function decodeEditorialReview(value: unknown): EditorialReview {

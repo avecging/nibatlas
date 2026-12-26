@@ -6,6 +6,7 @@ import { CatalogueProvider } from '@/src/features/catalogue/CatalogueProvider';
 import { ReviewerModeProvider } from '@/src/features/reviewer/ReviewerModeProvider';
 import { prototypeShopDetails } from '@/src/fixtures/prototype-catalogue';
 import { ISSUED_STAMP, STAMP_OWNER } from '@/src/test/stamp';
+import type { ShopDetail } from '@/src/domain/shop-detail';
 import type { AccountSession } from '@/src/features/account/account-session';
 import type { StampFailureCode } from '@/src/api/v1/stamp-verification';
 
@@ -15,7 +16,7 @@ vi.mock('@/src/features/analytics/posthog',()=>({captureProductEvent}));
 const requestSignIn=vi.hoisted(()=>vi.fn());
 vi.mock('@/src/features/account/AccountSessionProvider',()=>({useAccountSession:()=>account}));
 vi.mock('@/src/features/auth/SignInProvider',()=>({useSignInPrompt:()=>({requestSignIn})}));
-const shop={...prototypeShopDetails[0]!,id:ISSUED_STAMP.shopId,slug:ISSUED_STAMP.shopSlug,name:'Current Demo Name'};
+let shop:ShopDetail={...prototypeShopDetails[0]!,id:ISSUED_STAMP.shopId,slug:ISSUED_STAMP.shopSlug,name:'Current Demo Name'};
 let rows: unknown[];
 let sealRows: unknown[];
 let sealFailure:boolean;
@@ -427,4 +428,66 @@ it('reports the phone timeout at 12 seconds even when the nonce is stalled',asyn
     expect(screen.getByRole('alert')).toHaveTextContent('could not find a location in time');
     expect(calls).toHaveLength(0);
   } finally {vi.useRealTimers();}
+});
+
+describe('a new stamp at a shop already collected',()=>{
+  const plain=shop;
+  const NEW='00000000-0000-4000-8000-000000000602';
+  const issued={...ISSUED_STAMP,id:'20000000-0000-4000-8000-000000000002',stampId:NEW,collectedAt:'2026-12-20T03:00:00Z',
+    stamp:{...ISSUED_STAMP.stamp,id:NEW,ink:'plum',editionLabel:'Festive'}};
+  beforeEach(()=>{
+    shop={...plain,currentStamp:{id:NEW,label:'Festive',creatorName:'Synthetic Artist',outline:'M10 10L290 10L290 190Z'}};
+    rows=[ISSUED_STAMP];
+    const original=fetch;
+    vi.stubGlobal('fetch',vi.fn(async(input:string,init?:RequestInit)=>{
+      if(input.endsWith('/nonce')) return Response.json({ok:true,status:'nonce_issued',requestId:STAMP_OWNER,nonce:'a'.repeat(64)});
+      if(input.endsWith('/collect')&&!collectFailure) {rows=[ISSUED_STAMP,issued];return Response.json({ok:true,status:'success',collection:issued});}
+      if(input.endsWith('/note')) return Response.json({ok:true,note:null});
+      return original(input,init);
+    }));
+  });
+  afterEach(()=>{shop=plain;});
+  const offer=async()=>{render(<App/>);fireEvent.click(await screen.findByRole('button',{name:'New stamp available'}));return screen.findByTestId('new-stamp');};
+  const steps=async()=>{
+    const sheet=await offer();
+    fireEvent.click(within(sheet).getByRole('button',{name:'Collect Stamp'}));
+    fireEvent.click(within(sheet).getByRole('button',{name:'Check my location'}));
+    fireEvent.click(await within(sheet).findByRole('button',{name:'I am at this shop'}));
+  };
+
+  it('shows an outline and credit, counts only what the reader has or can have, and asks for no location yet',async()=>{
+    const sheet=await offer();
+    expect(within(sheet).getByRole('img',{name:/^Outline of the new stamp/})).toBeInTheDocument();
+    expect(sheet).toHaveTextContent('Festive');expect(sheet).toHaveTextContent('Created by Synthetic Artist');
+    expect(within(sheet).getByText('1 of 2')).toBeInTheDocument();
+    fireEvent.click(within(sheet).getByRole('button',{name:'Older stamp'}));
+    expect(within(sheet).getByRole('heading',{name:'Historical Demo Shop'})).toBeInTheDocument();
+    expect(within(sheet).queryByRole('button',{name:'Collect Stamp'})).not.toBeInTheDocument();
+    expect(within(sheet).getByRole('link',{name:'Open in Passport'})).toHaveAttribute('href',`/passport/jp/tokyo?stamp=${ISSUED_STAMP.id}`);
+    expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
+  });
+  it('collects it through the same check and keeps the earlier stamp',async()=>{
+    await steps();
+    const ceremony=await screen.findByTestId('stamp-ceremony');
+    expect(ceremony).toHaveTextContent('Your earlier stamp is still there too.');expect(ceremony).toHaveTextContent('Festive');
+    expect(within(ceremony).getByText('1 of 2')).toBeInTheDocument();
+    await waitFor(()=>expect(screen.getByTestId('count')).toHaveTextContent('2'));
+    fireEvent.click(within(ceremony).getByRole('button',{name:'Close stamp'}));
+    expect(screen.getByRole('button',{name:'View Atlas Stamps'})).toBeInTheDocument();
+  });
+  it('says so when the stamp changes mid-check, and stops showing the old outline',async()=>{
+    collectFailure='stamp_changed';
+    await steps();
+    expect(await screen.findByRole('alert')).toHaveTextContent('has just changed. Nothing was collected');
+    expect(screen.queryByTestId('new-stamp')).not.toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'Try again'})).toBeInTheDocument();
+    expect(screen.getByTestId('count')).toHaveTextContent('1');
+  });
+  it('says nothing new to someone who has it, or who has none',async()=>{
+    rows=[ISSUED_STAMP,issued];
+    const view=render(<App/>);expect(await screen.findByRole('button',{name:'View Atlas Stamps'})).toBeInTheDocument();view.unmount();
+    rows=[];render(<App/>);
+    expect(await screen.findByRole('button',{name:'Collect Stamp'})).toBeInTheDocument();
+    expect(screen.queryByText(/new stamp/i)).not.toBeInTheDocument();
+  });
 });

@@ -37,6 +37,7 @@ export function decodeCollection(input: unknown, currentShopSlug = ''): StampCol
   let uploaded: ShopStampDesign['uploaded'];
   let motif: StampMotif = 'storefront';
   let generatedShopSeal: ShopSealShape | undefined;
+  const editionLabel = art['editionLabel'] === undefined ? undefined : string(art['editionLabel']);
   if (art['artworkKind'] === 'generated_template') {
     const template = decodeShopTemplate(art['templateData']);
     motif = template.motif;
@@ -76,7 +77,7 @@ export function decodeCollection(input: unknown, currentShopSlug = ''): StampCol
     countryCode: countryCode as StampCollection['countryCode'], countryLabel, localityName, localitySlug, simulated: false,
     stamp: { id: stampId, tier: 'shop', motif, ink: art['ink'] as ShopStampDesign['ink'],
       localityLabel: localityName, countryLabel, designVersion: Number(art['designVersion']), paletteVersion: 1,
-      ...(generatedShopSeal ? {generatedShopSeal} : {}), ...(commissioned ? { commissioned } : {}), ...(uploaded ? { uploaded } : {}) },
+      ...(editionLabel ? {editionLabel} : {}), ...(generatedShopSeal ? {generatedShopSeal} : {}), ...(commissioned ? { commissioned } : {}), ...(uploaded ? { uploaded } : {}) },
   };
 }
 

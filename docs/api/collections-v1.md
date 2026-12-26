@@ -53,8 +53,7 @@ Failures use WP2's `{ok:false,error:{code}}`: `invalid_request` (400),
 - Only confirmed `success` runs the existing 780ms ceremony. A duplicate opens
   the historical impression without another press. Reduced motion is retained.
 - Clients must accept several impressions with one `shopId`. An impression is
-  identified by its collection `id`; `shopId` groups them, newest first. No shop
-  has a second collectable stamp yet, and issuance rules are unchanged.
+  identified by its collection `id`; `shopId` groups them, newest first.
 - Issuance upserts by collection ID into the one shared provider; visited markers,
   cards, shop state, counts and Passport groups update together. A stale read
   cannot overwrite a newly issued stamp. Failed refreshes retain loaded history.
@@ -91,8 +90,8 @@ including unsaved drafts, which end at sign-out or reload. The note area is
 excluded from session replay. Fixture and reviewer stamps have no notes.
 
 Product rules (#11): a note belongs to one collected impression, so it can be added
-only after collection. One stamp per shop means one note per shop today; if #70
-adds recollection, each new impression gets its own note. Plain text only. The
+only after collection. Each impression has its own note, including
+several from one shop. Plain text only. The
 interface shows when a note was last edited, in the reader's local time; saving
 unchanged text does not move it. The creation time is stored but not shown. Saving needs a
 connection: offline, the unsaved text stays open and in memory for retry. There are
@@ -228,7 +227,7 @@ sheet, with one Passport destination and reduced-motion support.
 ## Explicitly deferred
 
 Special/event/seasonal stamps (including the six-week launch signup stamp),
-recollectible artwork editions remain deferred.
+new editions of a shop stamp (#70) never add a visit or a step towards a seal.
 A new geographic design does not replace an earned impression or permit a second
 award. Reviewer seals remain demonstrations, separate from account awards.
 
@@ -244,7 +243,7 @@ guarded same-origin PNG route. The current active uploaded version is available
 for a published shop; an owner can still resolve the exact historical uploaded
 version already preserved in their private collection after a redesign. No custom
 kind is replaced with generated substitute art. Duplicate protection remains one
-collection per stamp; newer-design recollection is deferred to #70.
+collection per stamp; a new edition is a separate stamp (#70), collected on its own verified visit.
 
 Account export is still M8. Signed-in account deletion is deliberately separate
 from these collection APIs, and API mode does not present local-data controls as

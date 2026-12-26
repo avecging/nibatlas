@@ -291,6 +291,22 @@ a 1200 × 800 transparent PNG through the private upload transport, then attache
 the validated receipt. The admin surface previews the exact PNG at list,
 Passport and detail sizes before activation.
 
+`/api/v1/admin/shops/[shop]/stamp/editions` manages collectible editions (#70).
+GET returns `{editions, releaseEnabled}`. POST actions, all same-origin:
+
+- `create {label?, origin, creatorName?, creatorUrl?, ink}`: one private draft per
+  published shop. Its PNG uses the same upload and `attach` as other versions.
+- `outline {versionId}`: the server draws the outline from the stored PNG. The
+  request cannot supply one.
+- `discard {stampId}`: drafts only.
+- `release {stampId, revision, currentStampId}`: admin only, for a draft or a past
+  edition. Refused with 409 `releases_off` unless the server has
+  `STAMP_EDITION_RELEASES=enabled`, `revision_conflict` if either edition changed,
+  and `duplicate_artwork` if another edition has the same file.
+
+Responses say whether an edition has been collected, never how often. The older
+`/stamp` route lists and changes only the current edition.
+
 Activation is admin-only, revision-checked and explicit. It approves the attached
 version and advances `stamps.current_design_version` on the same stamp identity.
 Old approved versions and collection snapshots are never overwritten. Custom

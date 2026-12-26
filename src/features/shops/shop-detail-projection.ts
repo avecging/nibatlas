@@ -160,5 +160,6 @@ export function projectShopDetail(
     ...(links.length === 0 ? {} : { links }),
     positionPrecision: wire.positionPrecision,
     sources: wire.sources,
+    ...(wire.currentStamp === undefined ? {} : { currentStamp: wire.currentStamp }),
   };
 }

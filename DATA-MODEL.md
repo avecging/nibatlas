@@ -15,7 +15,8 @@ not imply a complete UI, public endpoint or hosted runtime acceptance.
 | --- | --- |
 | `profiles`, `saved_shops` | Implemented account tables with owner-scoped access |
 | `localities`, `shops`, `shop_aliases`, `shop_links`, `shop_images`, attributes/join tables, `shop_sources`, `shop_source_claims` | Implemented catalogue tables; public access uses bounded safe projections. `shop_images` existence does not mean photo attachment/delivery is complete |
-| `stamps`, `stamp_artwork_versions`, `stamp_collections` | Implemented versioned artwork, simplified #73 uploaded-art activation/delivery and immutable collection foundations; #70/#71 remain deferred |
+| `stamps`, `stamp_artwork_versions`, `stamp_collections` | Implemented versioned artwork, simplified #73 uploaded-art activation/delivery and immutable collection foundations. One `stamps` row is one collectible edition (#70); #71 remains deferred |
+| `stamp_edition_releases`, `stamp_outlines` | Implemented private release history and server-made outlines for editions; no direct client access |
 | `stamp_notes` | Implemented private, mutable owner note per collection (max 2,000 characters); see `docs/api/collections-v1.md` |
 | `verification_attempts`, `stamp_private` policy/nonces/rate buckets | Implemented internal verification records, not direct public APIs |
 | `admin_audit_log`, `shop_working_copies`, `media_uploads` | Implemented restricted internal records, accessed through controlled operations |
@@ -523,9 +524,27 @@ delivery. Existing generated/legacy commissioned rows are backfilled compatibly;
 legacy inserts still derive their truthful origin from their existing kind.
 Custom bytes, current or historical, are available only to a reader whose own
 impression has that exact approved version (#70, phase 2). Publication and
-activation decide what can be collected, not who may see the file. Unique `(user_id, stamp_id)` remains unchanged, so a
-collector cannot obtain a later design again until #70. #71 and #72 remain
-separate deferrals.
+activation decide what can be collected, not who may see the file. #71 and #72 remain separate deferrals.
+
+### Collectible editions (#70)
+
+Migration `20261226230000`. A `stamps` row is one edition; its
+`stamp_artwork_versions` are fixes inside it. Unique `(user_id, stamp_id)` is
+unchanged and therefore means once per edition.
+
+- `stamps.edition_number` is assigned automatically and unique per shop.
+  `edition_label` is an optional name. Both are fixed once released. The number is
+  for admins only: a gap would show readers a stamp they missed.
+- `stamp_edition_releases` holds each period an edition could be collected, written
+  by a trigger on `stamps.status`. Two rows mean it was brought back.
+- `stamp_outlines` holds one path per artwork version. Approved artwork rows are
+  immutable, so it is a separate table.
+- `stamp_edition_operation` drafts, outlines, discards and releases. Release is
+  admin-only, checks the loaded revision and current edition, retires the old one
+  and activates the new one in one transaction. The ordinary artwork tools, review
+  and publication see only the current edition, so they cannot release one.
+- New impressions add `editionLabel` to the frozen snapshot when there is a name.
+  Existing impressions, artwork rows and checksums are not changed.
 
 ## B2b additive editorial contract
 

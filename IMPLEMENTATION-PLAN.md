@@ -137,6 +137,9 @@ shop. Issuance, eligibility and the database are unchanged, and each later phase
 merge, hosted migration and release needs its own founder approval.
 Phase 2 keeps uncollected artwork private: public shop reads carry no stamp design
 and artwork files go only to readers whose own impression has that version.
+Phase 3 adds editions: numbering and release history, private drafts, outlines,
+release and bring-back tools, and the new-stamp page for returning collectors.
+Releases stay off (`STAMP_EDITION_RELEASES`) until phases 4 (staging) and 5.
 The missed-reveal acknowledgement finding is accepted as non-blocking for MVP;
 a replay button is a future option. PR #117 is merged and founder-accepted, as confirmed on 2 October.
 The historical implementation checkpoints below do not reopen that acceptance. Imports, production, #97 and anomaly UI remain deferred.

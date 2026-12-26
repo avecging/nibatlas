@@ -18,7 +18,7 @@ select is(
     join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='public' and p.prosrc like '%PT409%'
   ),
-  15,
+  16,
   'all application conflict functions use explicit HTTP 409 errors'
 );
 

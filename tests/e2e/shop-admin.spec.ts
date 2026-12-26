@@ -616,7 +616,7 @@ test('stamp draft upload previews and explicit activation preserve earlier versi
   for(const label of ['List','Passport','Detail']) await expect(section.getByAltText(`${label}-size stamp preview`)).toBeVisible();
   await expect(section.getByRole('link',{name:'Gin + AI'})).toHaveAttribute('href','https://example.test/gin');
   await section.getByRole('button',{name:'Activate this design (admin)'}).click();
-  expect(actions).toEqual(['create','attach']);
+  expect(actions).toEqual(['create','attach','outline']);
   await section.getByRole('button',{name:'Confirm activation'}).click();
   await expect(section.getByRole('status')).toContainText('Historical versions and impressions were preserved');
   await open(page,'Review');
@@ -627,6 +627,53 @@ test('stamp draft upload previews and explicit activation preserve earlier versi
   expect(await page.evaluate(()=>globalThis.document.documentElement.scrollWidth<=globalThis.document.documentElement.clientWidth)).toBe(true);
   expect((await new AxeBuilder({page}).include('[aria-label="Atlas Stamp artwork"]').analyze()).violations).toEqual([]);
   await section.screenshot({path:testInfo.outputPath('admin-stamp-preview.png')});
+});
+
+test('an edition is drafted, checked, released and brought back @short', async ({page}, info) => {
+  await setup(page);
+  const ids=['1','2','3','4'].map(n=>`79000000-0000-4000-8000-00000000000${n}`), revision='a'.repeat(32), png=makePng(1200,800);
+  const version=(n:number,extra={})=>({id:ids[n+1],stampId:ids[n],designVersion:1,kind:'uploaded',origin:'commissioned',status:'approved',ink:'teal',
+    creatorName:'Synthetic Artist',creatorUrl:null,hasArtwork:true,active:false,revision,templateData:null,latest:true,outline:'M137 20L163 20L187 27L205 38L223 57L235 82L238 97L239 120L248 120L248 179L256 179L256 182L45 182L45 179L61 179L61 107L65 83L74 62L81 52L99 35L118 25Z',...extra});
+  const seal=version(0,{kind:'generated_template',origin:'generated_template',creatorName:null,hasArtwork:false,outline:null,templateData:{tier:'shop',motif:'nib',template:'shop-seal-v1',shape:'shield'}});
+  let state:'one'|'draft'|'festive'|'back'='one';
+  const sent:unknown[]=[];
+  const period=(from:string,to:string|null)=>({from:`${from}T00:00:00Z`,to:to&&`${to}T00:00:00Z`});
+  const list=()=>{
+    const second=state==='festive';
+    const first={stampId:ids[0],number:1,label:null,state:second?'past':'current',collected:true,revision,versions:[{...seal,active:!second}],
+      periods:[...(state==='back'?[period('2026-12-26',null)]:[]),period('2026-09-01',state==='festive'||state==='back'?'2026-12-01':null)]};
+    const festive={stampId:ids[1],number:2,label:'Festive',state:state==='draft'?'draft':second?'current':'past',collected:false,revision,
+      versions:[version(1,{active:second,status:state==='draft'?'draft':'approved'})],periods:state==='draft'?[]:[period('2026-12-01',second?null:'2026-12-26')]};
+    return state==='one'?[first]:second?[festive,first]:[first,festive];
+  };
+  await page.route(`**/api/v1/admin/shops/${id}/stamp`,r=>r.fulfill({json:{entries:list().find(e=>e.state==='current')!.versions}}));
+  await page.route(`**/api/v1/admin/shops/${id}/stamp/*`,r=>r.fulfill({contentType:'image/png',body:png}));
+  await page.route(`**/api/v1/admin/shops/${id}/stamp/editions`,async r=>{
+    if(r.request().method()==='POST'){const body=r.request().postDataJSON();sent.push(body.action);
+      state=body.action==='create'?'draft':body.stampId===ids[1]?'festive':'back';}
+    await r.fulfill({json:{editions:list(),releaseEnabled:true}});
+  });
+  await page.goto(`/admin/shops/${id}`);
+  await open(page,'Stamp');
+  const section=page.getByRole('region',{name:'Editions'});
+  await section.getByText('Start a new edition').click();
+  await section.getByLabel('Name (optional)',{exact:true}).fill('Festive');
+  await section.getByRole('button',{name:'Start private draft'}).click();
+  await expect(section.getByRole('img',{name:'Outline of Edition 2 · Festive'})).toBeVisible();
+  await expect(section.getByAltText('Detail-size stamp preview')).toBeVisible();
+  await section.screenshot({path:info.outputPath('admin-edition-draft.png')});
+  await section.getByRole('button',{name:'Release this edition (admin)'}).click();
+  const question=section.getByRole('alertdialog',{name:'Release Edition 2 · Festive?'});
+  await expect(question).toBeFocused();
+  expect((await new AxeBuilder({page}).include('[aria-labelledby="stamp-editions-title"]').analyze()).violations).toEqual([]);
+  await question.getByRole('button',{name:'Release edition'}).click();
+  await expect(section.getByRole('row',{name:/Edition 2 · Festive.*Current/})).toBeVisible();
+  await section.getByRole('button',{name:'Bring back Edition 1'}).click();
+  await section.screenshot({path:info.outputPath('admin-edition-return.png')});
+  await section.getByRole('alertdialog').getByRole('button',{name:'Bring it back'}).click();
+  await expect(section.getByRole('row',{name:/Edition 1.*Current/})).toBeVisible();
+  expect(sent).toEqual(['create','release','release']);
+  expect(await page.evaluate(()=>globalThis.document.documentElement.scrollWidth<=globalThis.document.documentElement.clientWidth)).toBe(true);
 });
 
 test('curated experience icons survive private save and reopen @short', async ({page}, info) => {

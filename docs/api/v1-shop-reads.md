@@ -134,7 +134,7 @@ becoming a browser API change.
 
 ## Stamp artwork is not part of a shop read
 
-`shop_detail` says nothing about the shop's Atlas Stamp design. Artwork is seen
+`shop_detail` never carries the shop's Atlas Stamp artwork. Artwork is seen
 by collecting it, so the former `generatedStamp` field was removed (issue #70,
 phase 2). The public decoder also drops that field if an older database still
 sends it, and the detail adapter does not invent a stand-in, because older
@@ -143,6 +143,13 @@ stored designs were derived from the shop's slug.
 The issued impression carries its own design. See "Stamp artwork delivery" in
 `docs/api/collections-v1.md`. The migration and the app can be released in
 either order, but artwork is private only once both are live.
+
+Once a shop has had more than one edition, and while it is not closed, the
+response adds `currentStamp: {id, label?, creatorName?, creatorUrl?, outline?}`.
+`outline` is SVG path data on a 300 × 200 grid, limited to `M`, `L`, `Z` and whole
+numbers; a default seal's fixed frame is used when there is none. The browser
+compares `id` with the reader's own impressions, so the server never learns who
+has not collected the new stamp. Edition numbers are not sent.
 
 ## B2b editorial detail
 

@@ -181,6 +181,16 @@ it('drops artwork a provider still sends, before anyone has collected it',()=>{
   expect(decodeShopDetailV1({...detail(),generatedStamp})).toEqual(decodeShopDetailV1(detail()));
 });
 
+it('accepts only an outline, name and credit for a new stamp',()=>{
+  const id='00000000-0000-4000-8000-000000000602', outline='M10 10L290 10L290 190Z';
+  const read=(currentStamp:unknown)=>decodeShopDetailV1({...detail(),currentStamp})?.currentStamp;
+  expect(read({id,label:'Festive',creatorName:'Synthetic Artist',outline,designVersion:2,ink:'plum',storageKey:'private'})).toEqual({id,label:'Festive',creatorName:'Synthetic Artist',outline});
+  expect(read({id,shape:'rectangle'})?.outline).toMatch(/^M18 26/);
+  expect(read({id})).toEqual({id});
+  for(const bad of [null,{},{id,outline:'M0 0L9 9L0 9Z"/><script>'},{id,label:'x'.repeat(41)},{id,creatorUrl:'https://example.test'},{id,creatorName:'A',creatorUrl:'javascript:1'}])
+    expect(()=>read(bad)).toThrow();
+});
+
 describe('B2 trusted editorial public contract', () => {
   const review = { kind: 'editorial', reviewedAt: '2026-09-19T12:34:56.123Z' };
   it('accepts source-free editorial services without manufacturing provenance', () => {

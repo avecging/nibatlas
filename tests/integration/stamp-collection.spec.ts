@@ -311,6 +311,50 @@ for(const [width,height] of [[320,568],[360,640],[375,667],[1440,900]] as const)
   });
 }
 
+for(const [width,height] of [[320,568],[360,800],[1440,900]] as const) {
+  test(`a collector finds and collects a new stamp at ${width}px`,async({page},testInfo)=>{
+    await page.setViewportSize({width,height});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await fixture(page);
+    // Synthetic: no real shop has released a second stamp.
+    const NEW='00000000-0000-4000-8000-000000000602';
+    const issued={...ISSUED_STAMP,id:'20000000-0000-4000-8000-000000000002',stampId:NEW,collectedAt:'2026-12-20T03:00:00Z',
+      stamp:{...ISSUED_STAMP.stamp,id:NEW,ink:'plum',editionLabel:'Festive'}};
+    let rows:unknown[]=[ISSUED_STAMP];
+    await page.route('**/api/v1/collections*',route=>route.fulfill({json:{ownerId:STAMP_OWNER,collections:rows,nextCursor:null}}));
+    await page.route('**/api/v1/stamps/collect',route=>{rows=[ISSUED_STAMP,issued];return route.fulfill({json:{ok:true,status:'success',collection:issued,invalidate:['collections','visited-shops','passport']}});});
+    await page.goto('/shops/m3-new-stamp-demo-shop');
+    await page.getByRole('button',{name:'New stamp available'}).click();
+    const sheet=page.getByTestId('new-stamp');
+    await expect(sheet.getByRole('img',{name:/^Outline of the new stamp/})).toBeVisible();
+    await expect(sheet.getByText('1 of 2')).toBeVisible();
+    const place=async(id:string)=>({dialog:await page.getByTestId(id).getByRole('dialog').boundingBox(),plate:await page.getByTestId(id).locator('[data-plate-size]').first().boundingBox()});
+    const start=await place('new-stamp');
+    await evidence(page,testInfo,`new-stamp-offer-${width}`);
+    expect((await new AxeBuilder({page}).include('[data-testid="new-stamp"]').analyze()).violations).toEqual([]);
+    await sheet.getByRole('button',{name:'Older stamp'}).click();
+    await expect(sheet.locator('time')).toHaveText('2026-09-12');
+    expect(await place('new-stamp')).toEqual(start);
+    await sheet.getByRole('button',{name:'Newer stamp'}).click();
+    await sheet.getByRole('button',{name:'Collect Stamp'}).click();
+    await expect(sheet.getByText(/Use your location once/)).toBeVisible();
+    await sheet.getByRole('button',{name:'Check my location'}).click();
+    await expect(sheet.getByText(/Your location check passed/)).toBeVisible();
+    expect(await place('new-stamp')).toEqual(start);
+    await evidence(page,testInfo,`new-stamp-confirm-${width}`);
+    await sheet.getByRole('button',{name:'I am at this shop'}).click();
+    const ceremony=page.getByTestId('stamp-ceremony');
+    await expect(ceremony.getByText(/Your earlier stamp is still there too/)).toBeVisible();
+    await expect(ceremony.getByText('1 of 2')).toBeVisible();
+    // The artwork takes the outline's place without the pop-up moving.
+    expect(await place('stamp-ceremony')).toEqual(start);
+    await evidence(page,testInfo,`new-stamp-collected-${width}`);
+    await ceremony.getByRole('button',{name:'Close stamp'}).click();
+    await expect(page.getByRole('button',{name:'View Atlas Stamps'})).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  });
+}
+
 test('cancel and resume preflight never request a background fix',async({page})=>{
   const actions=await fixture(page);
   await page.goto('/shops/m3-api-demo-shop?collect=1');
