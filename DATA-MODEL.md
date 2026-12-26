@@ -521,9 +521,9 @@ origin/creator fields, immutable upload receipt binding, audit coverage, explici
 admin activation, uploaded collection snapshot validation and guarded artwork
 delivery. Existing generated/legacy commissioned rows are backfilled compatibly;
 legacy inserts still derive their truthful origin from their existing kind.
-Current approved custom bytes are available only for a published active stamp;
-the owner of a historical collection can still resolve that exact approved
-version after a redesign. Unique `(user_id, stamp_id)` remains unchanged, so a
+Custom bytes, current or historical, are available only to a reader whose own
+impression has that exact approved version (#70, phase 2). Publication and
+activation decide what can be collected, not who may see the file. Unique `(user_id, stamp_id)` remains unchanged, so a
 collector cannot obtain a later design again until #70. #71 and #72 remain
 separate deferrals.
 

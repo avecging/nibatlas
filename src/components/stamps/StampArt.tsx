@@ -186,8 +186,8 @@ export function StampArt({
     {subtitle?<figcaption>{subtitle}</figcaption>:null}
   </figure>;
   if (stamp.uploaded) {
-    // Approved #73 uploads are delivered intact. The route authorizes current
-    // public art or the owner's exact historical version.
+    // Approved #73 uploads are delivered intact. The route serves them only
+    // to a reader whose own impression has this exact version.
     return (
       <figure className={styles.stamp}>
         <img

@@ -74,8 +74,8 @@ Founder approved horizontal shield, oval and rectangle shop seals using the
 locality-style content. New defaults pin shape and one global ink once. Default
 seal editing offers Randomise shape and ink plus manual selectors; choices remain
 private until explicit activation or reviewed combined publication. The frozen
-`shop-seal-v1` template and saved shape travel through public reads and collection
-snapshots. Legacy/custom artwork and existing impressions remain unchanged.
+`shop-seal-v1` template and saved shape travel through collection snapshots
+(public reads carried them until #70, phase 2). Legacy/custom artwork and existing impressions remain unchanged.
 Founder authorizes PR, independent senior review, checks, merge and staging
 migration/deployment. Production is excluded. See the media contract/runbook.
 
@@ -135,6 +135,8 @@ On 24 December 2026 the founder approved the stamp editions design for issue #70
 Its first phase is interface only: the app can show several impressions from one
 shop. Issuance, eligibility and the database are unchanged, and each later phase,
 merge, hosted migration and release needs its own founder approval.
+Phase 2 keeps uncollected artwork private: public shop reads carry no stamp design
+and artwork files go only to readers whose own impression has that version.
 The missed-reveal acknowledgement finding is accepted as non-blocking for MVP;
 a replay button is a future option. PR #117 is merged and founder-accepted, as confirmed on 2 October.
 The historical implementation checkpoints below do not reopen that acceptance. Imports, production, #97 and anomaly UI remain deferred.

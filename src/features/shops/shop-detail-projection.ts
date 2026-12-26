@@ -1,19 +1,14 @@
-import { countryLabel } from "@/src/domain/geo";
 import type { ShopDetailReadV1 } from "@/src/api/v1/shop-read";
 import type {
   ShopDetail,
   ShopLink,
-  ShopStampDesign,
 } from "@/src/domain/shop-detail";
-import { motifForStampKey, STAMP_DESIGN_VERSION } from "@/src/domain/stamp-design";
-import { inkForStampKey, STAMP_PALETTE_VERSION } from "@/src/domain/stamp-palette";
 
 /**
  * The one adapter step between the v1 wire detail and the frontend `ShopDetail`.
  *
  * `docs/api/v1-shop-reads.md` states the detail projection is deliberately one
- * step short of the frontend type: Milestone 3 adds the frontend-owned stamp
- * design and maps the remaining presentation fields. This is that step, and it
+ * step short of the frontend type, which maps the remaining presentation fields. This is that step, and it
  * is the *only* place a wire detail becomes domain state.
  *
  * It fails closed rather than trimming fields that belong to the public wire
@@ -49,32 +44,6 @@ function linkLabel(url: string, label: string | undefined): string {
   } catch {
     throw new ShopDetailProjectionError(`detail.links contains an unparseable URL`);
   }
-}
-
-/**
- * The frontend-owned stamp design for an API-backed record.
- *
- * Ink and motif are both chosen blind from the stamp key, so nothing about the
- * country, locality, or shop type can accumulate meaning in the art, and the
- * same shop regenerates the same impression on the server and the client.
- */
-export function projectStampDesign(shop: {
-  readonly slug: string;
-  readonly localityName: string;
-  readonly countryCode: Parameters<typeof countryLabel>[0];
-}): ShopStampDesign {
-  const key = `stamp-${shop.slug}`;
-
-  return {
-    id: key,
-    tier: "shop",
-    motif: motifForStampKey(key),
-    ink: inkForStampKey(key),
-    localityLabel: shop.localityName,
-    countryLabel: countryLabel(shop.countryCode),
-    designVersion: STAMP_DESIGN_VERSION,
-    paletteVersion: STAMP_PALETTE_VERSION,
-  };
 }
 
 export function projectShopDetail(
@@ -191,12 +160,5 @@ export function projectShopDetail(
     ...(links.length === 0 ? {} : { links }),
     positionPrecision: wire.positionPrecision,
     sources: wire.sources,
-    stamp: wire.generatedStamp ? {
-      id: wire.generatedStamp.id, tier: 'shop', motif: wire.generatedStamp.templateData.motif,
-      ...(wire.generatedStamp.templateData.shape ? {generatedShopSeal: wire.generatedStamp.templateData.shape} : {}),
-      ink: wire.generatedStamp.ink, designVersion: wire.generatedStamp.designVersion,
-      paletteVersion: wire.generatedStamp.paletteVersion,
-      localityLabel: wire.localityName, countryLabel: countryLabel(wire.countryCode),
-    } : projectStampDesign(wire),
   };
 }

@@ -42,6 +42,9 @@ export function toStampCollection(
   shop: ShopDetail,
   collectedOn: string,
 ): StampCollection {
+  // Only fixture shops carry a design, and only they can be simulated.
+  if (!shop.stamp) throw new Error("Simulated collecting needs a fixture shop");
+
   return {
     id: `collection-${shop.slug}`,
     shopId: shop.id,

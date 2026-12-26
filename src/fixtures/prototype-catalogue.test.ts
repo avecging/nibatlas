@@ -161,9 +161,9 @@ describe("prototype catalogue", () => {
 
   it("gives every stamp exactly one pinned ink from the shared palette", () => {
     for (const shop of prototypeShopDetails) {
-      expect(STAMP_INKS).toContain(shop.stamp.ink);
-      expect(shop.stamp.paletteVersion).toBe(STAMP_PALETTE_VERSION);
-      expect(shop.stamp.tier).toBe("shop");
+      expect(STAMP_INKS).toContain(shop.stamp?.ink);
+      expect(shop.stamp?.paletteVersion).toBe(STAMP_PALETTE_VERSION);
+      expect(shop.stamp?.tier).toBe("shop");
     }
   });
 
