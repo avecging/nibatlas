@@ -23,14 +23,13 @@ export async function stampArtworkRoute(request: Request, stampId: string, rawVe
     const {env}=await getCloudflareContext({async:true});
     const binding=env as unknown as {MEDIA_BUCKET?:MediaBucket;MEDIA_ENV?:string};
     if(!config || !secret || !binding.MEDIA_BUCKET || !binding.MEDIA_ENV) throw Error();
-    let actor:string|null=null;
-    try {
-      const session=await createSupabaseServerClient();
-      const {data}=await session.auth.getClaims();
-      if(typeof data?.claims.sub==='string') actor=data.claims.sub;
-    } catch {
-      // Current public artwork is intentionally available without a session.
-    }
+    // Only the owner of an impression may see its artwork. Being signed out gives
+    // the same answer as artwork that does not exist.
+    const session=await createSupabaseServerClient();
+    const {data:identity,error:identityError}=await session.auth.getClaims();
+    if(identityError) throw Error();
+    const actor=typeof identity?.claims.sub==='string'?identity.claims.sub:null;
+    if(!actor) return Response.json({error:{code:'stamp_artwork_not_found'}},{status:404,headers:HEADERS});
     const db=createClient(config.url,secret,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     const resolve=async()=>{
       const {data,error}=await db.rpc('stamp_artwork_file_operation',{
@@ -47,7 +46,7 @@ export async function stampArtworkRoute(request: Request, stampId: string, rawVe
     if(!key) return Response.json({error:{code:'stamp_artwork_not_found'}},{status:404,headers:HEADERS});
     const stored=await privateR2Store(binding.MEDIA_BUCKET,binding.MEDIA_ENV).get(key);
     if(!stored || stored.contentType!=='image/png' || stored.size<1 || stored.size>5*1024*1024) throw Error();
-    // Recheck current publication/ownership after the external R2 read.
+    // Recheck ownership after the external R2 read.
     if(await resolve()!==key) return Response.json({error:{code:'stamp_artwork_not_found'}},{status:404,headers:HEADERS});
     return new Response(stored.body,{headers:{...HEADERS,'Content-Type':'image/png','Content-Length':String(stored.size)}});
   } catch {

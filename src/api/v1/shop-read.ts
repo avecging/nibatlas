@@ -1,8 +1,5 @@
-import { decodeShopTemplate, type ShopTemplateData } from '@/src/domain/shop-seal';
 import { EXPERIENCE_ICON_KEYS } from '@/src/domain/experience-icons';
-import { STAMP_MOTIFS } from '@/src/domain/stamp-design';
-import { STAMP_INK_LABELS } from '@/src/domain/stamp-palette';
-import type { EditorialContent, EditorialReview, ShopStampDesign } from '@/src/domain/shop-detail';
+import type { EditorialContent, EditorialReview } from '@/src/domain/shop-detail';
 import { isCountryCode, type CountryCode, type GeoPoint, type ViewportBounds } from "@/src/domain/geo";
 import { isLanguageTag, type LanguageTag } from "@/src/domain/language";
 import {
@@ -92,22 +89,14 @@ export interface PublicShopLinkV1 {
 }
 
 /**
- * Database-backed detail before the Milestone 3 presentation adapter adds the
- * deterministic stamp design and other frontend-only presentation fields.
+ * Database-backed detail before the presentation adapter adds frontend-only
+ * fields. It carries nothing about the shop's stamp: artwork is seen by
+ * collecting it, so a provider field that describes it is dropped here.
  * Evidence references are stable source UUIDs, never display labels.
  */
-export interface PublicGeneratedStampV1 {
-  readonly id: string;
-  readonly designVersion: number;
-  readonly ink: ShopStampDesign['ink'];
-  readonly paletteVersion: number;
-  readonly templateData: ShopTemplateData;
-}
 export interface ShopDetailReadV1 extends ShopMapSummary {
   readonly review?: EditorialReview;
   readonly editorial?: EditorialContent;
-  /** Absent for older APIs and non-generated artwork. Never invent stored art. */
-  readonly generatedStamp?: PublicGeneratedStampV1;
   readonly shortDescription?: string;
   readonly addressLines?: readonly string[];
   readonly postalCode?: string;
@@ -533,7 +522,6 @@ export function decodeShopDetailV1(value: unknown): ShopDetailReadV1 | null {
     ...base,
     ...(review ? { review } : {}),
     ...(item.editorial === undefined ? {} : { editorial: decodeEditorialContent(item.editorial) }),
-    ...(item.generatedStamp === undefined ? {} : { generatedStamp: decodeGeneratedStamp(item.generatedStamp) }),
     timezone: string(item["timezone"], "detail.timezone"),
     positionPrecision: enumValue(item["positionPrecision"], POSITION_PRECISIONS, "detail.positionPrecision"),
     shopTypes: arrayOf("shopTypes", (entry, index) => shopType(entry, `detail.shopTypes[${index}]`)),
@@ -570,18 +558,6 @@ export function decodeShopDetailV1(value: unknown): ShopDetailReadV1 | null {
     ...(openingHoursNote === undefined ? {} : { openingHoursNote }),
     ...(lastVerifiedAt === undefined ? {} : { lastVerifiedAt }),
   };
-}
-
-function decodeGeneratedStamp(value: unknown): PublicGeneratedStampV1 {
-  const r = record(value, 'detail.generatedStamp'), template = record(r.templateData, 'detail.generatedStamp.templateData');
-  const id = uuid(r.id, 'detail.generatedStamp.id');
-  if (!Number.isSafeInteger(r.designVersion) || Number(r.designVersion) < 1 || r.paletteVersion !== 1
-    || typeof r.ink !== 'string' || !Object.hasOwn(STAMP_INK_LABELS, r.ink)
-    || template.tier !== 'shop' || !STAMP_MOTIFS.includes(template.motif as ShopStampDesign['motif'])) {
-    throw new ShopReadContractError('Invalid active generated stamp');
-  }
-  return { id, designVersion: Number(r.designVersion), paletteVersion: 1, ink: r.ink as ShopStampDesign['ink'],
-    templateData: decodeShopTemplate(template) };
 }
 
 function decodeEditorialReview(value: unknown): EditorialReview {

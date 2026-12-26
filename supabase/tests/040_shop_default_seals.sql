@@ -51,7 +51,7 @@ select is((select to_jsonb(a) from public.stamp_artwork_versions a where id='000
 select is((select to_jsonb(c) from public.stamp_collections c where id='e5000000-0000-4000-8000-000000000010'),(select v from state where k='collection'),'old impression remains byte-for-byte intact');
 select throws_ok($$update public.stamp_artwork_versions set ink='navy' where id=((select v->>'id' from state where k='draft'))::uuid$$,'55000',null,'new approved seals are immutable');
 select throws_ok($$select pg_temp.op('create_generated',(select v from state where k='payload'))$$,'PT409',null,'stale session cannot save against superseded active art');
-select is(public.shop_detail('m2-singapore-demo-fixture')->'generatedStamp'->'templateData'->>'shape','oval','public projection carries saved shape');
+select ok(not public.shop_detail('m2-singapore-demo-fixture') ? 'generatedStamp','public projection does not reveal the uncollected seal');
 select ok(not has_function_privilege('authenticated','public.stamp_artwork_draft_operation(uuid,text,uuid,text,jsonb)','EXECUTE'),'actor RPC stays service-only');
 select ok(not has_function_privilege('anon','public.stamp_artwork_draft_operation(uuid,text,uuid,text,jsonb)','EXECUTE'),'anonymous cannot call actor RPC');
 -- A matching old draft is not a retry once another version has become active.

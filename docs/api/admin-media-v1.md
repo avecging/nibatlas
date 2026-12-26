@@ -293,17 +293,15 @@ Passport and detail sizes before activation.
 
 Activation is admin-only, revision-checked and explicit. It approves the attached
 version and advances `stamps.current_design_version` on the same stamp identity.
-Old approved versions and collection snapshots are never overwritten. Current
-approved custom art is publication-checked for public byte delivery; an owner can
-still resolve the exact historical version in an existing private collection.
+Old approved versions and collection snapshots are never overwritten. Custom
+art is delivered only to a reader whose own impression has that exact version,
+whether it is current or historical. Current art is not public.
 New uploaded impressions render their exact PNG and public credit as
 `created by: name`, with the name linked only when a safe link exists. Legacy
 commissioned snapshots and credits remain intact; their provider keys have not
 been migrated to this delivery path, so they show an artwork-unavailable message
-rather than substituted artwork. Public detail now uses the exact active stored template/ink for generated defaults;
-non-generated pre-collection discovery retains its existing identity motif until
-the uploaded public preview work (D); the exact collected artwork appears in ceremony and
-Passport list/book/detail.
+rather than substituted artwork. Public shop detail carries no artwork (issue #70, phase 2); the exact collected
+artwork appears in ceremony and Passport list/book/detail.
 
 This MVP keeps at most 50 versions per shop, including retained defaults and
 history. Further draft creation returns `429 stamp_limit` before committing;

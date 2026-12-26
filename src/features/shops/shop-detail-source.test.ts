@@ -81,7 +81,7 @@ describe("api shop detail source", () => {
     const result = await source.fetchDetail("contract-shop");
 
     expect(result.status).toBe("found");
-    expect(result.status === "found" && result.shop.stamp.id).toBe("stamp-contract-shop");
+    expect(result.status === "found" && result.shop).not.toHaveProperty("stamp");
     expect(result.status === "found" && result.nearby[0]).toMatchObject({
       shop: { slug: "nearby-shop", primaryType: "stationery_store" },
       distanceMeters: 150,

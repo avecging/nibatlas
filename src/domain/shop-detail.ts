@@ -247,7 +247,11 @@ export interface ShopDetail extends ShopMapSummary {
   readonly links?: readonly ShopLink[];
   readonly positionPrecision: PositionPrecision;
   readonly sources: readonly ShopSourceRef[];
-  readonly stamp: ShopStampDesign;
+  /**
+   * Fixture shops only, for simulated collecting. A real shop's artwork is not
+   * sent before it is collected; the issued impression brings its own.
+   */
+  readonly stamp?: ShopStampDesign;
 }
 
 /**
