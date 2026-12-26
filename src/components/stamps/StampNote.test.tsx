@@ -130,6 +130,8 @@ describe("StampNote", () => {
     vi.mocked(saveNote).mockResolvedValue(refused);
     const first = render(<StampNote collectionId={ID} />);
     await press("Edit note");
+    // The editor takes focus on the next frame; an instant refusal must come after.
+    await waitFor(() => expect(field()).toHaveFocus());
     type("Mine");
     await press("Save note");
     await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
