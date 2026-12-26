@@ -150,9 +150,9 @@ zero coordinates, text postal codes, paragraphs and valid split/overnight hours
 are retained. Database conflicts still require reloading/reviewing the saved
 version, not blindly overwriting it.
 
-Uploaded stamps may omit credit; a link requires a name. Generated public detail
-uses the active stored art, matching the admin template preview and future
-collection snapshot. Existing historical impressions remain unchanged.
+Uploaded stamps may omit credit; a link requires a name. Public shop
+detail shows no stamp art before it is collected; the admin template preview
+matches the future collection snapshot. Existing historical impressions remain unchanged.
 
 ## B2b checkpoint and acceptance
 

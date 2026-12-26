@@ -60,8 +60,7 @@ Returns the published database-backed detail or `404`. Unknown, draft, and
 malformed slugs do not reveal publication state.
 
 This wire projection is deliberately one adapter step before frontend
-`ShopDetail`: Milestone 3 adds the deterministic frontend-owned stamp design and
-maps any remaining presentation-only fields. It must not bypass the evidence
+`ShopDetail`, which maps the remaining presentation-only fields. It must not bypass the evidence
 rules below.
 
 Cache: `no-store` so archival and closure cannot be served from a stale CDN response.
@@ -133,22 +132,17 @@ projections exclude known unrepresentable states, such as published shops with n
 assigned type. This prevents a later database/provider change from silently
 becoming a browser API change.
 
-## B2a active generated artwork
+## Stamp artwork is not part of a shop read
 
-`shop_detail` additively returns `generatedStamp` only when the published shop's
-active Atlas Stamp has an approved current generated-template version. The exact
-allowlist is `id`, `designVersion`, `ink`, `paletteVersion` and
-`templateData:{tier,motif}`. It exposes no storage keys, approval evidence or
-private draft data. The public decoder validates the known palette/template and
-the detail adapter renders those stored values instead of hashing the slug.
-This resolves PR #76's preview/public/collected-default mismatch without rewriting
-B1 defaults, older art, identities or historical impressions. Place/name labels
-use today's public catalogue; an issued impression keeps its original labels.
+`shop_detail` says nothing about the shop's Atlas Stamp design. Artwork is seen
+by collecting it, so the former `generatedStamp` field was removed (issue #70,
+phase 2). The public decoder also drops that field if an older database still
+sends it, and the detail adapter does not invent a stand-in, because older
+stored designs were derived from the shop's slug.
 
-Older responses without this additive field retain the previous identity motif.
-Current uploaded/legacy commissioned pre-collection discovery still uses that
-existing presentation; exact uploaded public preview remains D. This checkpoint
-does not claim to finish that lifecycle integration or change legacy provenance.
+The issued impression carries its own design. See "Stamp artwork delivery" in
+`docs/api/collections-v1.md`. The migration and the app can be released in
+either order, but artwork is private only once both are live.
 
 ## B2b editorial detail
 

@@ -107,6 +107,21 @@ Failures: 400 `invalid_request`, 401 `authentication_required`, 403
 `untrusted_origin`, 404 `not_found`, 409 `conflict`, 503 `service_unavailable`.
 Apply the migration before deploying the application.
 
+## Stamp artwork delivery
+
+`GET /api/v1/stamps/[stampId]/artwork/[version]` returns the uploaded PNG for
+exactly one version, only to a signed-in reader whose own impression has that
+version. Ownership is checked before and after the file is read. It does not
+matter whether the shop is still published or the design still current.
+
+Signed-out readers, other readers, owners of a different version, unknown IDs and
+drafts all get the same 404 `stamp_artwork_not_found`. An unreadable session or
+storage failure is 503. Editors preview through the admin route instead. This
+protects the surprise in Nib Atlas; collectors may still share their own images.
+
+A default seal has no file. Its design arrives only inside an issued impression.
+The way defaults are chosen is fixed, so someone determined could work one out.
+
 ## Geographic seals (Package E)
 
 `POST /api/v1/seals` uses the cookie-bound owner and exact same-origin JSON.
