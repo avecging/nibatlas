@@ -8,8 +8,7 @@ import type {
  * The one adapter step between the v1 wire detail and the frontend `ShopDetail`.
  *
  * `docs/api/v1-shop-reads.md` states the detail projection is deliberately one
- * step short of the frontend type: Milestone 3 adds the frontend-owned stamp
- * design and maps the remaining presentation fields. This is that step, and it
+ * step short of the frontend type, which maps the remaining presentation fields. This is that step, and it
  * is the *only* place a wire detail becomes domain state.
  *
  * It fails closed rather than trimming fields that belong to the public wire

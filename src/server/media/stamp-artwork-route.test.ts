@@ -51,6 +51,10 @@ it('does not tell an owner their artwork is missing when the session cannot be r
   getClaims.mockResolvedValue({data:null,error:new Error('offline')});
   expect((await read()).status).toBe(503);expect(rpc).not.toHaveBeenCalled();
 });
+it.each([['missing',null],['not a PNG',{size:4,httpMetadata:{contentType:'text/html'},body:new Blob([BYTES]).stream()}]])('fails closed when the stored file is %s',async(_,stored)=>{
+  get.mockResolvedValue(stored);
+  expect((await read()).status).toBe(503);
+});
 it('withholds the bytes when ownership ends during the read',async()=>{
   rpc.mockResolvedValueOnce(found).mockResolvedValueOnce(notFound);
   expect((await read()).status).toBe(404);

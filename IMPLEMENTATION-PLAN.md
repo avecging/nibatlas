@@ -74,8 +74,8 @@ Founder approved horizontal shield, oval and rectangle shop seals using the
 locality-style content. New defaults pin shape and one global ink once. Default
 seal editing offers Randomise shape and ink plus manual selectors; choices remain
 private until explicit activation or reviewed combined publication. The frozen
-`shop-seal-v1` template and saved shape travel through public reads and collection
-snapshots. Legacy/custom artwork and existing impressions remain unchanged.
+`shop-seal-v1` template and saved shape travel through collection snapshots
+(public reads carried them until #70, phase 2). Legacy/custom artwork and existing impressions remain unchanged.
 Founder authorizes PR, independent senior review, checks, merge and staging
 migration/deployment. Production is excluded. See the media contract/runbook.
 

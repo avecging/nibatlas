@@ -142,7 +142,7 @@ stored designs were derived from the shop's slug.
 
 The issued impression carries its own design. See "Stamp artwork delivery" in
 `docs/api/collections-v1.md`. The migration and the app can be released in
-either order.
+either order, but artwork is private only once both are live.
 
 ## B2b editorial detail
 
