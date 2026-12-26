@@ -40,6 +40,7 @@ export function EditionManager({ shopId, shopName, currentVersionId, disabled, r
   const [working, setWorking] = useState(false);
   const [confirming, setConfirming] = useState<{ id: string; action: 'release' | 'discard' } | null>(null);
   const controller = useRef<AbortController | null>(null);
+  const reload = useRef<AbortController | null>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -58,7 +59,8 @@ export function EditionManager({ shopId, shopName, currentVersionId, disabled, r
   useEffect(() => {
     // Its own signal: a release changes the version, and must not cancel itself.
     const current = new AbortController();
-    call(path, current.signal).then(receive).catch((cause: Error) => { if (!current.signal.aborted) setError(cause.message); });
+    reload.current = current;
+    call(path, current.signal).then(value => { if (!current.signal.aborted) receive(value); }).catch((cause: Error) => { if (!current.signal.aborted) setError(cause.message); });
     return () => current.abort();
   }, [path, receive, currentVersionId]);
   useEffect(() => { if (confirming) confirmRef.current?.focus(); }, [confirming]);
@@ -66,6 +68,8 @@ export function EditionManager({ shopId, shopName, currentVersionId, disabled, r
 
   async function run(work: (signal: AbortSignal) => Promise<void>) {
     const signal = controller.current!.signal;
+    // Every action answers with the full list, so an older one must not follow it.
+    reload.current?.abort();
     setWorking(true); setError(''); setNotice('');
     try { await work(signal); }
     catch (cause) { if (!signal.aborted) setError(cause instanceof Error ? cause.message : 'The edition could not be changed.'); }

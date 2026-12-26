@@ -234,7 +234,7 @@ export function VerifiedCollection({ shop }: { readonly shop:ShopDetail }) {
   const steps = <>
     {stage === 'preflight' ? <p>Use your location once to check that you are at this shop. Your precise position is checked and discarded, never stored. <Link href="/privacy" className={styles.dialogLink}>How location is used</Link>.</p> : null}
     {stage === 'checking' || stage === 'issuing' ? <p role="status">{stage === 'checking' ? checkPhase === 'locating' ? 'Finding your location… Allow location if your browser asks. This can take up to 12 seconds; keep this page visible.' : 'Checking your visit… Keep this page visible.':'Keeping your impression…'}</p> : null}
-    {stage === 'confirm' ? <p>Your location check passed. Confirm that you are at {shop.name} to collect its stamp.</p> : null}
+    {stage === 'confirm' ? <p role="status">Your location check passed. Confirm that you are at {shop.name} to collect its stamp.</p> : null}
     {stage === 'error' ? <><p role="alert">{issuanceUncertain && ['service_unavailable','reused_nonce','stale_position'].includes(failure)
       ? 'We could not confirm the result of your collection request. Check your Passport before trying again; an issued stamp will not be issued twice.'
       : MESSAGES[failure]}</p>{issuanceUncertain && !['outside_radius','service_unavailable','reused_nonce','stale_position'].includes(failure) ? <p>An earlier collection request may have completed. Check your Passport before trying again.</p>:null}{failure === 'poor_accuracy' && poorRetries >= 1 ? <p>A second reading was still unclear. Please contact support for help.</p>:null}{failure !== 'outside_radius' ? <p><Link className={styles.dialogLink} href="/help#collection-help">Get help with collection</Link></p>:null}</>:null}
