@@ -16,6 +16,16 @@ import styles from "./StampSheet.module.css";
 /** Sideways travel that counts as moving to another stamp, in CSS pixels. */
 const SWIPE_PX = 48;
 
+/** A stamp this reader can collect now, shown before the ones they hold. */
+export interface AvailableStamp {
+  readonly plate: ReactNode;
+  readonly body: ReactNode;
+  readonly action: ReactNode;
+}
+
+/** Not an id any impression can have. */
+const AVAILABLE = "available";
+
 export interface StampSheetProps {
   /** The stamp to open on. */
   readonly collection: StampCollection;
@@ -34,6 +44,8 @@ export interface StampSheetProps {
   readonly pressPlate?: ((plate: ReactNode) => ReactNode) | undefined;
   /** Follows the facts of the stamp opened on. */
   readonly children?: ReactNode;
+  /** The sheet opens on this when given, and it is counted with the rest. */
+  readonly available?: AvailableStamp | undefined;
   /** The one action the sheet ends on, for whichever stamp is showing. */
   readonly action: (collection: StampCollection) => ReactNode;
 }
@@ -43,8 +55,8 @@ export interface StampSheetProps {
  * Passport. Only the closing action differs between the two.
  *
  * A shop can have released several stamps, so the sheet moves between the ones
- * this reader holds. The count covers those and nothing else. A stamp that was
- * missed is never mentioned, and edition numbers are not shown, because a gap
+ * this reader holds, and one they could collect now. The count covers those and
+ * nothing else. A stamp that was missed is never mentioned, and edition numbers are not shown, because a gap
  * in them would say the same thing.
  */
 export function StampSheet({
@@ -56,11 +68,12 @@ export function StampSheet({
   lede,
   pressPlate,
   children,
+  available,
   action,
 }: StampSheetProps) {
   const headingId = useId();
   const dialogRef = useDialogFocus<HTMLDivElement>(true, onClose);
-  const [shownId, setShownId] = useState(collection.id);
+  const [shownId, setShownId] = useState(available ? AVAILABLE : collection.id);
   const [editing, setEditing] = useState(false);
   const [noteActions, setNoteActions] = useState<HTMLDivElement | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -69,18 +82,20 @@ export function StampSheet({
   const all = impressions?.some((item) => item.id === collection.id)
     ? impressions
     : [collection, ...(impressions ?? [])];
+  const offered = shownId === AVAILABLE ? available : undefined;
   const found = all.findIndex((item) => item.id === shownId);
-  const index = found === -1 ? 0 : found;
-  const shown = all[index] ?? collection;
+  const shown = all[found === -1 ? 0 : found] ?? collection;
+  const pages = [...(available ? [AVAILABLE] : []), ...all.map((item) => item.id)];
+  const index = offered ? 0 : pages.indexOf(shown.id);
   const opened = shown.id === collection.id;
   const credit = creatorCredit(shown.stamp);
 
   function move(step: 1 | -1) {
-    const next = all[index + step];
-    if (next) setShownId(next.id);
+    const next = pages[index + step];
+    if (next) setShownId(next);
   }
 
-  const plate = (
+  const plate = offered ? offered.plate : (
     <ImpressionPlate className={styles.impression} size="detail">
       <StampArt
         stamp={shown.stamp}
@@ -120,21 +135,21 @@ export function StampSheet({
             if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy) * 1.5) move(dx < 0 ? 1 : -1);
           }}
         >
-          {opened && pressPlate ? pressPlate(plate) : plate}
+          {opened && !offered && pressPlate ? pressPlate(plate) : plate}
         </div>
       }
       nav={
-        all.length > 1 ? (
+        pages.length > 1 ? (
           <div className={styles.nav} role="group" aria-label="Your stamps from this shop">
             {/* `aria-disabled`, not `disabled`: reaching an end must not drop focus. */}
             <button type="button" aria-label="Newer stamp" aria-disabled={index === 0} onClick={() => move(-1)}>
               <Icon name="chevron-left" size={18} />
             </button>
             <span aria-live="polite">
-              <span>{index + 1} of {all.length}</span>
-              <span className="visually-hidden">, collected {shown.collectedOn}</span>
+              <span>{index + 1} of {pages.length}</span>
+              <span className="visually-hidden">, {offered ? "new stamp" : `collected ${shown.collectedOn}`}</span>
             </span>
-            <button type="button" aria-label="Older stamp" aria-disabled={index === all.length - 1} onClick={() => move(1)}>
+            <button type="button" aria-label="Older stamp" aria-disabled={index === pages.length - 1} onClick={() => move(1)}>
               <Icon name="chevron-right" size={18} />
             </button>
           </div>
@@ -143,10 +158,11 @@ export function StampSheet({
       footer={
         <>
           <div ref={setNoteActions} />
-          {editing ? null : action(shown)}
+          {editing ? null : offered ? offered.action : action(shown)}
         </>
       }
     >
+      {offered ? <div className={styles.offer}><h2 className={styles.name} id={headingId}>New stamp available</h2>{offered.body}</div> : <>
       <h2 className={styles.name} id={headingId}>
         {(opened && title) || shown.shopNameSnapshot}
       </h2>
@@ -186,6 +202,12 @@ export function StampSheet({
               <dd>{credit}</dd>
             </div>
           ) : null}
+          {shown.stamp.editionLabel ? (
+            <div>
+              <dt>Edition</dt>
+              <dd>{shown.stamp.editionLabel}</dd>
+            </div>
+          ) : null}
         </dl>
       )}
 
@@ -199,6 +221,7 @@ export function StampSheet({
           onEditingChange={setEditing}
         />
       )}
+      </>}
     </ImpressionSheet>
   );
 }

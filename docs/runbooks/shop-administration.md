@@ -150,9 +150,9 @@ zero coordinates, text postal codes, paragraphs and valid split/overnight hours
 are retained. Database conflicts still require reloading/reviewing the saved
 version, not blindly overwriting it.
 
-Uploaded stamps may omit credit; a link requires a name. Generated public detail
-uses the active stored art, matching the admin template preview and future
-collection snapshot. Existing historical impressions remain unchanged.
+Uploaded stamps may omit credit; a link requires a name. Public shop
+detail shows no stamp art before it is collected; the admin template preview
+matches the future collection snapshot. Existing historical impressions remain unchanged.
 
 ## B2b checkpoint and acceptance
 
@@ -695,8 +695,8 @@ No founder acceptance or hosted deployment is claimed by these instructions.
 
 ## Default shop seal designs
 
-In a shop's **Stamp** section, **Create stamp version → Stamp design → Default
-seal** shows the proposed design. Choose a shape/ink, or use **Randomise shape and
+In a shop's **Stamp** section, **Create stamp version** (or **Fix the current
+artwork** once it has an active stamp) **→ Stamp design → Default seal** shows the proposed design. Choose a shape/ink, or use **Randomise shape and
 ink** as often as desired. Both change on each click; the Ink selector remains
 available afterward. These local choices are not saved yet.
 
@@ -707,3 +707,23 @@ confirmation. Reloading shows the exact saved shape/ink in version history.
 New collectors get the activated version; existing collectors keep their original.
 Existing default/custom artwork is only changed by these explicit actions.
 Choose **Uploaded artwork** for the unchanged private PNG/credit workflow.
+
+## New editions of a stamp
+
+Use **Fix the current artwork** for a cleaner export, a corrected credit or another
+ink: nobody is offered the stamp again. Use **Editions → Start a new edition** only
+for a genuinely new stamp that earlier collectors should be able to collect too.
+
+1. Start the private draft, with a name if it has one. Add the PNG.
+2. Check the three sizes, the credit and the outline. To change the artwork,
+   discard the draft and start again.
+3. **Release this edition (admin)** states what will happen. It takes effect at
+   once: the previous edition stops being collectable and stays in every Passport.
+4. **Bring back** makes a past edition current again, for example after a festive
+   one, or to undo a mistaken release. Stamps already collected always stay.
+
+Releases are off until the server has `STAMP_EDITION_RELEASES=enabled`. Do not set
+it before the app version that shows several stamps per shop is live, the edition
+migration is applied and the founder approves the first release. After a release,
+do not roll the app back past that version. To stop, remove the setting and fix
+forward; never delete an edition or an impression.

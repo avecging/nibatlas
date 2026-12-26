@@ -175,11 +175,20 @@ it("renders a demo test venue without inventing a pen-shop type", () => {
   expect(() => decodeShopDetailV1({ ...venue, sourceQuality: "sourced" })).toThrow(/must remain demo/);
 });
 
-it('decodes only the public stored generated design and rejects malformed art',()=>{
-  const art={id:'00000000-0000-4000-8000-000000000601',designVersion:3,ink:'plum',paletteVersion:1,templateData:{tier:'shop',motif:'counter'}};
-  expect(decodeShopDetailV1({...detail(),generatedStamp:{...art,privateKey:'must-not-survive'}})?.generatedStamp).toEqual(art);
-  for(const invalid of [null,{...art,ink:'red'},{...art,paletteVersion:2},{...art,designVersion:0},{...art,templateData:{tier:'shop',motif:'fake'}}])
-    expect(()=>decodeShopDetailV1({...detail(),generatedStamp:invalid})).toThrow();
+it('drops artwork a provider still sends, before anyone has collected it',()=>{
+  const generatedStamp={id:'00000000-0000-4000-8000-000000000601',designVersion:3,ink:'plum',paletteVersion:1,
+    templateData:{tier:'shop',motif:'nib',template:'shop-seal-v1',shape:'shield'}};
+  expect(decodeShopDetailV1({...detail(),generatedStamp})).toEqual(decodeShopDetailV1(detail()));
+});
+
+it('accepts only an outline, name and credit for a new stamp',()=>{
+  const id='00000000-0000-4000-8000-000000000602', outline='M10 10L290 10L290 190Z';
+  const read=(currentStamp:unknown)=>decodeShopDetailV1({...detail(),currentStamp})?.currentStamp;
+  expect(read({id,label:'Festive',creatorName:'Synthetic Artist',outline,designVersion:2,ink:'plum',storageKey:'private'})).toEqual({id,label:'Festive',creatorName:'Synthetic Artist',outline});
+  expect(read({id,shape:'rectangle'})?.outline).toMatch(/^M18 26/);
+  expect(read({id})).toEqual({id});
+  for(const bad of [null,{},{id,outline:'M0 0L9 9L0 9Z"/><script>'},{id,label:'x'.repeat(41)},{id,creatorUrl:'https://example.test'},{id,creatorName:'A',creatorUrl:'javascript:1'}])
+    expect(()=>read(bad)).toThrow();
 });
 
 describe('B2 trusted editorial public contract', () => {
@@ -224,11 +233,4 @@ it('custom catalogue types retain labels across map, detail, nearby and reject m
   expect(()=>decodeViewportShopsV1({...viewport,shops:[{...row,primaryTypeLabel:undefined}]})).toThrow(ShopReadContractError);
   expect(()=>decodeShopDetailV1({...detail(),...row,shopTypes:[type]})).toThrow(ShopReadContractError);
   expect(()=>decodeShopDetailV1({...detail(),...row,shopTypes:[type],shopTypeLabels:{[type]:'x'.repeat(301)}})).toThrow(ShopReadContractError);
-});
-
-it('retains the versioned shop seal shape in the public allowlist',()=>{
-  const art={id:'00000000-0000-4000-8000-000000000601',designVersion:3,ink:'plum',paletteVersion:1,
-    templateData:{tier:'shop',motif:'nib',template:'shop-seal-v1',shape:'shield'}};
-  expect(decodeShopDetailV1({...detail(),generatedStamp:art})?.generatedStamp).toEqual(art);
-  expect(()=>decodeShopDetailV1({...detail(),generatedStamp:{...art,templateData:{...art.templateData,template:'unknown'}}})).toThrow();
 });

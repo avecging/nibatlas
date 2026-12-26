@@ -11,6 +11,8 @@ export const STAMP_FAILURE_STATUS = {
   reused_nonce: 409,
   throttled: 429,
   shop_unavailable: 404,
+  /** The shop's stamp was replaced during this check-in. Nothing was issued. */
+  stamp_changed: 409,
   service_unavailable: 503,
   invalid_request: 400,
 } as const;

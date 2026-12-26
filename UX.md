@@ -385,10 +385,30 @@ The shop page and the Passport open the same pop-up. Founder approved it on
 - When a reader has several stamps from one shop, arrows in the header and a
   sideways swipe move between them, newest first, with a count such as
   **2 of 3**. With one stamp there is no count and there are no arrows.
-- The count covers only stamps the reader has. A stamp that was missed is never
+- A link to an earlier stamp opens the pop-up on that stamp in List, whose row
+  shows only the shop's latest. In Book it opens the stamp's page.
+- The count covers only stamps the reader has, and one they could collect now. A
+  stamp that was missed is never
   mentioned, and edition numbers are never shown to readers.
 - A second stamp from one shop is not a second visit. Shops and stamps are
   counted separately, and seals count shops.
+
+### A new stamp at a shop already collected
+
+A shop can release a new stamp (an edition). Someone who has an earlier one sees
+**New stamp available** on the shop page's stamp button. It opens the stamp pop-up
+on a new first page: a flat neutral outline, any edition name and creator credit,
+and **Collect Stamp**. The usual location check and confirmation then run inside
+the same pop-up, and the artwork appears only once the server confirms.
+
+- This outline is the one exception to the no-silhouettes rule below. It never
+  appears to someone who has no stamp from the shop, in the Passport, on the map or
+  in a notification, and it carries no lock, question mark, countdown or rarity.
+- The earlier stamp is kept, and the ceremony says so.
+- If the stamp changes during a check-in, nothing is collected and the reader is
+  told why.
+- An edition may have a name, such as Festive. Readers never see its number.
+- Fixing a stamp's artwork or credit is not a new stamp, and offers nothing.
 
 ### Empty states
 

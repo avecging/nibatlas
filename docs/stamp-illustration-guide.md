@@ -113,6 +113,16 @@ in the real list, book and detail views at relevant device densities. The
 product's `0.3×` book floor is an emergency clipping state and does not set these
 production values.
 
+## The outline of a new edition
+
+When a shop that already had a stamp releases a new one, collectors with the
+earlier stamp see a flat grey outline of it until they collect it. Nib Atlas makes
+this from the artwork's outer edge; there is nothing extra to deliver. A closed
+frame is filled completely, so a full rectangular frame gives a plain rectangle.
+If the frame is open, or motifs sit well apart, their rough shapes will show; the
+admin checks the outline before release.
+Tell the illustrator that this outline, with their credit beside it, will be shown.
+
 ## What stays outside the artwork
 
 The interface owns:

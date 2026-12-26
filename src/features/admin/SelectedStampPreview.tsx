@@ -1,7 +1,7 @@
 import { StampArt } from '@/src/components/stamps/StampArt';
 import { countryLabel, isCountryCode } from '@/src/domain/geo';
 import { validCreatorCredit } from '@/src/domain/creator-credit';
-import { StampPreview } from './ShopStampAdmin';
+import { StampPreview } from './StampArtworkTools';
 import type { ShopRecord } from './shop-contract';
 import type { AdminStampVersion } from './stamp-contract';
 import styles from './MediaReview.module.css';

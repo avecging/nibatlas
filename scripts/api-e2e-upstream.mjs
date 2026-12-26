@@ -47,6 +47,16 @@ const phoneVenue = {
   addressLines: ["277C Compassvale Link", "#01-13 Aspella, Singapore 543277"],
 };
 
+// The demo shop after a made-up second stamp. No real shop has released one.
+const newStampShop = {
+  slug: "m3-new-stamp-demo-shop",
+  currentStamp: {
+    id: "00000000-0000-4000-8000-000000000602",
+    label: "Festive", creatorName: "Synthetic Artist", creatorUrl: "https://example.test/artist",
+    outline: "M137 20L163 20L187 27L205 38L223 57L235 82L238 97L239 120L248 120L248 179L256 179L256 182L45 182L45 179L61 179L61 107L65 83L74 62L81 52L99 35L118 25Z",
+  },
+};
+
 /*
  * Published editorial for the demo shop only.
  *
@@ -208,7 +218,7 @@ const server = createServer(async (request, response) => {
       });
       return;
     case "shop_detail": {
-      const shop = [...shops, phoneVenue].find((candidate) => candidate.slug === args.p_slug);
+      const shop = [...shops, phoneVenue, { ...shops[0], ...newStampShop }].find((candidate) => candidate.slug === args.p_slug);
       send(response, 200, shop ? detail(shop) : null);
       return;
     }

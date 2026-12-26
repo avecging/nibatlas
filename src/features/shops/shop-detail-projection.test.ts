@@ -6,8 +6,6 @@ import {
   ShopDetailProjectionError,
 } from "@/src/features/shops/shop-detail-projection";
 import { shopEvidenceIssues } from "@/src/domain/shop-evidence";
-import { STAMP_DESIGN_VERSION } from "@/src/domain/stamp-design";
-import { STAMP_PALETTE_VERSION } from "@/src/domain/stamp-palette";
 
 const SOURCE_ID = "00000000-0000-4000-8000-000000000501";
 
@@ -67,16 +65,10 @@ describe("shop detail projection", () => {
     expect(shop.links).toBeUndefined();
   });
 
-  it("generates a stamp design deterministically, pinned to both versions", () => {
-    const first = projectShopDetail(wire(), { demoRecords: false }).stamp;
-    const second = projectShopDetail(wire(), { demoRecords: false }).stamp;
-
-    expect(first).toEqual(second);
-    expect(first.id).toBe("stamp-contract-shop");
-    expect(first.tier).toBe("shop");
-    expect(first.designVersion).toBe(STAMP_DESIGN_VERSION);
-    expect(first.paletteVersion).toBe(STAMP_PALETTE_VERSION);
-    expect(first.countryLabel).toBe("Japan");
+  it("carries no stamp design, stored or invented", () => {
+    // Older shops' stored designs were derived from the slug, so a stand-in made
+    // the same way would show the real one.
+    expect(projectShopDetail(wire(), { demoRecords: false })).not.toHaveProperty("stamp");
   });
 
   it("labels a link from its own URL when the record gives no label", () => {
@@ -174,23 +166,9 @@ describe("shop detail projection", () => {
   });
 });
 
-it('uses stored default art and identity across ordinary name and slug changes',()=>{
-  const generatedStamp={id:'00000000-0000-4000-8000-000000000601',designVersion:3,ink:'plum' as const,paletteVersion:1,templateData:{tier:'shop' as const,motif:'counter' as const}};
-  const original=projectShopDetail(wire({generatedStamp}),{demoRecords:false});
-  const renamed=projectShopDetail(wire({generatedStamp,name:'Changed',slug:'changed'}),{demoRecords:false});
-  expect(original.stamp).toEqual(renamed.stamp);
-  expect(original.stamp).toMatchObject({id:generatedStamp.id,designVersion:3,ink:'plum',motif:'counter'});
-});
-
 it('retains custom type labels for public detail and metadata rendering',()=>{
   const type='type_85000000_0000_4000_8000_000000000002';
   const shop=projectShopDetail(wire({primaryType:type,primaryTypeLabel:'Synthetic type',shopTypes:[type],shopTypeLabels:{[type]:'Synthetic type'}}),{demoRecords:false});
   expect(shop.primaryTypeLabel).toBe('Synthetic type');
   expect(shop.shopTypeLabels?.[type]).toBe('Synthetic type');
-});
-
-it('projects the saved shop seal without choosing new art on each read',()=>{
-  const generatedStamp={id:'00000000-0000-4000-8000-000000000601',designVersion:3,ink:'plum' as const,paletteVersion:1,
-    templateData:{tier:'shop' as const,motif:'nib' as const,template:'shop-seal-v1' as const,shape:'oval' as const}};
-  expect(projectShopDetail(wire({generatedStamp}),{demoRecords:false}).stamp).toMatchObject({generatedShopSeal:'oval',ink:'plum',designVersion:3});
 });

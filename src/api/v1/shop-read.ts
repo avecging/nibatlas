@@ -1,8 +1,8 @@
-import { decodeShopTemplate, type ShopTemplateData } from '@/src/domain/shop-seal';
 import { EXPERIENCE_ICON_KEYS } from '@/src/domain/experience-icons';
-import { STAMP_MOTIFS } from '@/src/domain/stamp-design';
-import { STAMP_INK_LABELS } from '@/src/domain/stamp-palette';
-import type { EditorialContent, EditorialReview, ShopStampDesign } from '@/src/domain/shop-detail';
+import { validStoredCreatorCredit } from '@/src/domain/creator-credit';
+import { SHOP_SEAL_SHAPES, type ShopSealShape } from '@/src/domain/shop-seal';
+import { isStampOutline, SEAL_SHAPE_OUTLINES } from '@/src/domain/stamp-outline';
+import type { CurrentStamp, EditorialContent, EditorialReview } from '@/src/domain/shop-detail';
 import { isCountryCode, type CountryCode, type GeoPoint, type ViewportBounds } from "@/src/domain/geo";
 import { isLanguageTag, type LanguageTag } from "@/src/domain/language";
 import {
@@ -92,22 +92,16 @@ export interface PublicShopLinkV1 {
 }
 
 /**
- * Database-backed detail before the Milestone 3 presentation adapter adds the
- * deterministic stamp design and other frontend-only presentation fields.
+ * Database-backed detail before the presentation adapter adds frontend-only
+ * fields. It never carries a stamp's artwork, which is seen by collecting it, so
+ * a provider field that describes it is dropped here. `currentStamp` is only an
+ * outline and credit, and only for a shop that has had more than one stamp.
  * Evidence references are stable source UUIDs, never display labels.
  */
-export interface PublicGeneratedStampV1 {
-  readonly id: string;
-  readonly designVersion: number;
-  readonly ink: ShopStampDesign['ink'];
-  readonly paletteVersion: number;
-  readonly templateData: ShopTemplateData;
-}
 export interface ShopDetailReadV1 extends ShopMapSummary {
   readonly review?: EditorialReview;
   readonly editorial?: EditorialContent;
-  /** Absent for older APIs and non-generated artwork. Never invent stored art. */
-  readonly generatedStamp?: PublicGeneratedStampV1;
+  readonly currentStamp?: CurrentStamp;
   readonly shortDescription?: string;
   readonly addressLines?: readonly string[];
   readonly postalCode?: string;
@@ -533,7 +527,7 @@ export function decodeShopDetailV1(value: unknown): ShopDetailReadV1 | null {
     ...base,
     ...(review ? { review } : {}),
     ...(item.editorial === undefined ? {} : { editorial: decodeEditorialContent(item.editorial) }),
-    ...(item.generatedStamp === undefined ? {} : { generatedStamp: decodeGeneratedStamp(item.generatedStamp) }),
+    ...(item.currentStamp === undefined ? {} : { currentStamp: decodeCurrentStamp(item.currentStamp) }),
     timezone: string(item["timezone"], "detail.timezone"),
     positionPrecision: enumValue(item["positionPrecision"], POSITION_PRECISIONS, "detail.positionPrecision"),
     shopTypes: arrayOf("shopTypes", (entry, index) => shopType(entry, `detail.shopTypes[${index}]`)),
@@ -572,16 +566,17 @@ export function decodeShopDetailV1(value: unknown): ShopDetailReadV1 | null {
   };
 }
 
-function decodeGeneratedStamp(value: unknown): PublicGeneratedStampV1 {
-  const r = record(value, 'detail.generatedStamp'), template = record(r.templateData, 'detail.generatedStamp.templateData');
-  const id = uuid(r.id, 'detail.generatedStamp.id');
-  if (!Number.isSafeInteger(r.designVersion) || Number(r.designVersion) < 1 || r.paletteVersion !== 1
-    || typeof r.ink !== 'string' || !Object.hasOwn(STAMP_INK_LABELS, r.ink)
-    || template.tier !== 'shop' || !STAMP_MOTIFS.includes(template.motif as ShopStampDesign['motif'])) {
-    throw new ShopReadContractError('Invalid active generated stamp');
-  }
-  return { id, designVersion: Number(r.designVersion), paletteVersion: 1, ink: r.ink as ShopStampDesign['ink'],
-    templateData: decodeShopTemplate(template) };
+function decodeCurrentStamp(value: unknown): CurrentStamp {
+  const at = 'detail.currentStamp', r = record(value, at);
+  const label = optionalString(r.label, `${at}.label`);
+  if (label !== undefined && label.length > 40) throw new ShopReadContractError(`${at}.label is too long`);
+  if (!validStoredCreatorCredit(r.creatorName, r.creatorUrl)) throw new ShopReadContractError(`${at} has an invalid credit`);
+  if (r.outline !== undefined && !isStampOutline(r.outline)) throw new ShopReadContractError(`${at}.outline is invalid`);
+  const outline = r.outline ?? (SHOP_SEAL_SHAPES.includes(r.shape as ShopSealShape) ? SEAL_SHAPE_OUTLINES[r.shape as ShopSealShape] : undefined);
+  return { id: uuid(r.id, `${at}.id`), ...(label ? { label } : {}),
+    ...(typeof r.creatorName === 'string' ? { creatorName: r.creatorName } : {}),
+    ...(typeof r.creatorUrl === 'string' ? { creatorUrl: r.creatorUrl } : {}),
+    ...(outline === undefined ? {} : { outline }) };
 }
 
 function decodeEditorialReview(value: unknown): EditorialReview {

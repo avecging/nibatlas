@@ -1,0 +1,143 @@
+.editions {
+  margin: 24px 0;
+  padding: 16px;
+  border: 1px solid var(--text-secondary);
+  border-radius: 6px;
+  min-width: 0;
+}
+
+.help,
+.off,
+.state {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.table {
+  width: 100%;
+  margin: 12px 0;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border-default);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.table thead th {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.state,
+.period {
+  display: block;
+  font-weight: 400;
+}
+
+.draft,
+.confirm {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--text-secondary);
+  border-radius: 6px;
+  background: var(--bg-surface);
+}
+
+.confirm {
+  background: var(--bg-surface-warm);
+}
+
+.confirm ul {
+  margin: 12px 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.outline {
+  max-width: 240px;
+  margin: 12px 0;
+}
+
+.outline figcaption {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.create {
+  margin-top: 16px;
+}
+
+.create fieldset,
+.create label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.create fieldset {
+  gap: 12px;
+}
+
+.create input,
+.create select {
+  width: 100%;
+  min-width: 0;
+}
+
+/* One card per edition where six columns cannot be read. */
+@media (max-width: 640px) {
+  .table,
+  .table tbody,
+  .table tr,
+  .table th,
+  .table td {
+    display: block;
+  }
+
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-default);
+  }
+
+  .table tbody th,
+  .table tbody td {
+    padding: 3px 0;
+    border: 0;
+  }
+
+  .table td[data-label] {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 0 8px;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
+    grid-row: span 9;
+    color: var(--text-secondary);
+    font-size: 14px;
+  }
+
+  .table td[data-label] > .period {
+    grid-column: 2;
+  }
+}

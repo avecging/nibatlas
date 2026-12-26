@@ -1130,6 +1130,7 @@ function Workspace({ id }: { id: string | null }) {
             }
             countryCode={String(record.document.shop.country_code ?? "")}
             archived={archived}
+            published={record.publicationStatus === "published"}
             onPrepared={async () => {
               const current = decodeShop(await api(`/${id}`, signal()));
               // Preparing art changes no catalogue document. Refresh blockers only

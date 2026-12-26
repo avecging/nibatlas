@@ -247,7 +247,25 @@ export interface ShopDetail extends ShopMapSummary {
   readonly links?: readonly ShopLink[];
   readonly positionPrecision: PositionPrecision;
   readonly sources: readonly ShopSourceRef[];
-  readonly stamp: ShopStampDesign;
+  /**
+   * Present only once a shop has had more than one stamp, so that a collector
+   * can be told there is a new one. An outline and credit, never the artwork.
+   */
+  readonly currentStamp?: CurrentStamp;
+  /**
+   * Fixture shops only, for simulated collecting. A real shop's artwork is not
+   * sent before it is collected; the issued impression brings its own.
+   */
+  readonly stamp?: ShopStampDesign;
+}
+
+export interface CurrentStamp {
+  readonly id: string;
+  readonly label?: string;
+  readonly creatorName?: string;
+  readonly creatorUrl?: string;
+  /** SVG path data on a 300 x 200 grid. Absent when none could be made. */
+  readonly outline?: string;
 }
 
 /**
@@ -261,6 +279,8 @@ export interface ShopDetail extends ShopMapSummary {
 export type StampTier = "shop" | "locality" | "country";
 
 export interface ShopStampDesign {
+  /** The optional name of its edition, such as Festive. Never a number. */
+  readonly editionLabel?: string;
   readonly generatedShopSeal?: import('./shop-seal').ShopSealShape;
   readonly sealArtwork?: {readonly id:string;readonly treatment?:'ink-v1';readonly creatorName?:string;readonly creatorUrl?:string};
   readonly generatedSealTemplate?: import('./seal-template').SealTemplate;

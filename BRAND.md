@@ -505,6 +505,9 @@ Avoid excessive rounded “SaaS card” styling. Passport stamp frames may use s
 - Country/locality dividers feel archival but remain modern.
 - Stamp artwork supplies most colour.
 - Empty states invite exploration without showing locked mystery rewards.
+- One exception, founder-approved on 24 December 2026: a collector returning to a
+  shop with a new stamp sees its filled outline in neutral grey. The outline is a
+  separate drawing made by the server, so approved artwork is still never altered.
 
 ## Accessibility and implementation rules
 

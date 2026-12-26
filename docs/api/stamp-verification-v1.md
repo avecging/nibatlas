@@ -73,6 +73,7 @@ configured radii, anomaly flags, provider errors or throttle thresholds are retu
 | `reused_nonce` | 409 | Restart check; reconcile first only if issuance may have committed |
 | `throttled` | 429 | Pause attempts; offer retry later |
 | `shop_unavailable` | 404 | Refresh shop; collection currently unavailable |
+| `stamp_changed` | 409 | The shop's stamp or its artwork was replaced during this check-in; nothing was issued, so start a new check |
 | `service_unavailable` | 503 | Keep shop context and retry; reconcile only if issuance may have committed |
 | `invalid_request` | 400 | Do not automatically replay malformed data |
 

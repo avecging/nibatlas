@@ -63,23 +63,17 @@ insert into public.shop_shop_types(shop_id,shop_type_id,is_primary)
  where shop_id='00000000-0000-4000-8000-000000000301' and is_primary;
 -- Operator fixture setup only; catalogue publication lifecycle has its own suite.
 update public.shops set publication_status='published',published_at=statement_timestamp() where id='79000000-0000-4000-8000-000000000030';
-create temp table stored as select jsonb_build_object('id',st.id,'designVersion',av.design_version,'ink',av.ink,
- 'paletteVersion',av.palette_version,'templateData',av.template_data) value
- from public.stamps st join public.stamp_artwork_versions av on av.stamp_id=st.id and av.design_version=st.current_design_version
- where st.shop_id='79000000-0000-4000-8000-000000000030';
-grant select on stored to anon;
+select ok(exists(select 1 from public.stamps st join public.stamp_artwork_versions av
+ on av.stamp_id=st.id and av.design_version=st.current_design_version
+ where st.shop_id='79000000-0000-4000-8000-000000000030' and st.status='active' and av.approval_status='approved'),
+ 'the published shop has an active default seal');
 set local role anon;
-select is(public.shop_detail('synthetic-public-generated')->'generatedStamp',(select value from stored),
- 'anonymous projection uses only the active approved stored template/ink/identity');
+select is(public.shop_detail('synthetic-public-generated')->>'slug','synthetic-public-generated','anonymous readers see the shop');
+select ok(not public.shop_detail('synthetic-public-generated') ? 'generatedStamp','but not its uncollected default seal');
+select ok(public.shop_detail('synthetic-public-generated')::text !~ '(templateData|paletteVersion|designVersion|motif)',
+ 'nor any part of the design under another name');
 reset role;
-update public.shops set name='Renamed synthetic shop',slug='renamed-synthetic-public-generated' where id='79000000-0000-4000-8000-000000000030';
-select is(public.shop_detail('renamed-synthetic-public-generated')->'generatedStamp',(select value from stored),
- 'even an explicit URL change cannot change stored art');
-select ok(not ((public.shop_detail('renamed-synthetic-public-generated')->'generatedStamp') ?| array['approved_at','approval_evidence_ref','creator_name','transparent_png_key']),
- 'public artwork allowlist omits private lifecycle/storage fields');
-select ok(not (public.shop_detail((select slug from public.shops where id='00000000-0000-4000-8000-000000000301')) ? 'generatedStamp'),
- 'active uploaded artwork is not misrepresented as the older generated default');
 update public.shops set publication_status='archived' where id='79000000-0000-4000-8000-000000000030';
-select is(public.shop_detail('renamed-synthetic-public-generated'),null,'archiving withdraws the entire public projection');
+select is(public.shop_detail('synthetic-public-generated'),null,'archiving withdraws the entire public projection');
 select * from finish();
 rollback;

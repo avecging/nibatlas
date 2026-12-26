@@ -83,9 +83,23 @@ values('75000000-0000-4000-8000-000000000081','75000000-0000-4000-8000-000000000
  jsonb_build_object('id','00000000-0000-4000-8000-000000000601','designVersion',2,
   'artworkKind','uploaded','artworkOrigin','ai_assisted','creatorName','Gin + AI',
   'transparentPngSha256',repeat('2',64),'ink','plum','paletteVersion',1));
-select ok(public.stamp_artwork_file_operation(null,'staging',
+select ok(public.stamp_artwork_file_operation('75000000-0000-4000-8000-000000000004','staging',
  '00000000-0000-4000-8000-000000000601',2) ? 'storageKey',
- 'current approved uploaded artwork resolves publicly for published shop');
+ 'collector reads the current uploaded artwork on their impression');
+select throws_ok($$select public.stamp_artwork_file_operation(null,'staging',
+ '00000000-0000-4000-8000-000000000601',2)$$,'P0002','Stamp artwork not found',
+ 'current artwork of a published shop is not public');
+select throws_ok($$select public.stamp_artwork_file_operation('75000000-0000-4000-8000-000000000003','staging',
+ '00000000-0000-4000-8000-000000000601',2)$$,'P0002','Stamp artwork not found',
+ 'a signed-in reader cannot see current artwork before collecting it');
+select throws_ok($$select public.stamp_artwork_file_operation('75000000-0000-4000-8000-000000000001','staging',
+ '00000000-0000-4000-8000-000000000601',2)$$,'P0002','Stamp artwork not found',
+ 'an admin uses the admin preview, not the collectors route');
+update public.shops set publication_status='archived' where id='00000000-0000-4000-8000-000000000301';
+select ok(public.stamp_artwork_file_operation('75000000-0000-4000-8000-000000000004','staging',
+ '00000000-0000-4000-8000-000000000601',2) ? 'storageKey',
+ 'archiving a shop does not take artwork from its collectors');
+update public.shops set publication_status='published' where id='00000000-0000-4000-8000-000000000301';
 
 -- Activate v3 without deleting v2; v2 becomes historical but remains visible to its owner.
 create temp table v3 as
@@ -102,6 +116,9 @@ select throws_ok($$select public.stamp_artwork_file_operation(null,'staging',
 select ok(public.stamp_artwork_file_operation('75000000-0000-4000-8000-000000000004','staging',
  '00000000-0000-4000-8000-000000000601',2) ? 'storageKey',
  'v2 collector can still render their historical impression');
+select throws_ok($$select public.stamp_artwork_file_operation('75000000-0000-4000-8000-000000000004','staging',
+ '00000000-0000-4000-8000-000000000601',3)$$,'P0002','Stamp artwork not found',
+ 'owning v2 does not reveal the newly activated v3');
 select throws_ok($$insert into public.stamp_collections(id,user_id,stamp_id,shop_id,stamp_design_version,
  shop_timezone,verification_method,verification_version,shop_name_snapshot,place_snapshot,stamp_snapshot)
 values('75000000-0000-4000-8000-000000000082','75000000-0000-4000-8000-000000000004',
