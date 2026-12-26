@@ -630,7 +630,7 @@ test('stamp draft upload previews and explicit activation preserve earlier versi
 });
 
 test('an edition is drafted, checked, released and brought back @short', async ({page}, info) => {
-  await setup(page);
+  await setup(page, {...fixture(), publicationStatus:'published'});
   const ids=['1','2','3','4'].map(n=>`79000000-0000-4000-8000-00000000000${n}`), revision='a'.repeat(32), png=makePng(1200,800);
   const version=(n:number,extra={})=>({id:ids[n+1],stampId:ids[n],designVersion:1,kind:'uploaded',origin:'commissioned',status:'approved',ink:'teal',
     creatorName:'Synthetic Artist',creatorUrl:null,hasArtwork:true,active:false,revision,templateData:null,latest:true,outline:'M137 20L163 20L187 27L205 38L223 57L235 82L238 97L239 120L248 120L248 179L256 179L256 182L45 182L45 179L61 179L61 107L65 83L74 62L81 52L99 35L118 25Z',...extra});
